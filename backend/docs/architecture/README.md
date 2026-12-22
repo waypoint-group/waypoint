@@ -27,7 +27,7 @@ Shared infrastructure supports those packages:
 - `internal/authn`: OIDC discovery types, RS256 bearer token validation, and verified identity context.
 - `internal/httpx`: strict JSON extraction and error rendering.
 - `internal/domainerr`: error interface and sentinel implementation with explicit public statuses/messages.
-- `internal/api`: wire structs generated from the [shared contract](../../../api/openapi.yaml).
+- `internal/api`: wire structs generated from the [shared contract](../../../protocol/openapi.yaml).
 - `internal/db`: PostgreSQL connection pool, transaction wrapper, and constraint error helpers.
 - `db/queries`, `db/migrations`: handwritten persistence contract and schema history.
 - `tests/integration`, `tests/testlib`: container-backed HTTP integration tests and fixtures.

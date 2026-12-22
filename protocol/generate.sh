@@ -21,7 +21,7 @@ sync_output() {
 if [ "$target" != ts ]; then
   cd "$root/backend"
   go run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.9.0 \
-    --config ../api/oapi-codegen.yaml -o "$tmp/types.gen.go" ../api/openapi.yaml
+    --config ../protocol/oapi-codegen.yaml -o "$tmp/types.gen.go" ../protocol/openapi.yaml
   sync_output "$tmp/types.gen.go" internal/api/types.gen.go
 fi
 

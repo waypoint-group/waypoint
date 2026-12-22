@@ -3,7 +3,7 @@ import { z } from "zod"
 import { zCreateUserRequest } from "@/lib/api/schemas.gen"
 import { usernameSchema } from "@/lib/schemas/user"
 
-export const onboardingSchema = z.object({
+export const onboardingSchema = z.strictObject({
   username: usernameSchema,
 
   displayName: z
@@ -19,6 +19,6 @@ export const createUserRequestSchema = onboardingSchema
     user_name: username,
     display_name: displayName,
   }))
-  .pipe(zCreateUserRequest)
+  .pipe(z.strictObject(zCreateUserRequest.shape))
 
 export type CreateUserRequestType = z.infer<typeof createUserRequestSchema>

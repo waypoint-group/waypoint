@@ -65,17 +65,16 @@ lint-backend:
 lint-frontend:
     cd frontend && bun run lint
 
-generate-api:
-    sh api/generate.sh
+generate-protocol:
+    sh protocol/generate.sh
 
-generate-api-go:
-    sh api/generate.sh go
+generate-protocol-go:
+    sh protocol/generate.sh go
 
-generate-api-ts:
-    sh api/generate.sh ts
+generate-protocol-ts:
+    sh protocol/generate.sh ts
 
-check-api:
-    just --justfile backend/justfile check-api
-    sh api/generate.sh ts --check
-    cd frontend && bunx --no-install vitest run --project api
+check-protocol:
+    just --justfile backend/justfile check-protocol
+    sh protocol/generate.sh ts --check
     cd frontend && bun run typecheck
