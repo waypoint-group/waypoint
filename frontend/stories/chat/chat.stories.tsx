@@ -67,7 +67,11 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("general")).toBeVisible()
-    await expect(canvas.getByText("John Doe")).toBeVisible()
+    const authors = canvas.getAllByText("John Doe")
+    await expect(authors).toHaveLength(2)
+    for (const author of authors) {
+      await expect(author).toBeVisible()
+    }
     await expect(canvas.getByText("Doing great, thanks!")).toBeVisible()
   },
 }
