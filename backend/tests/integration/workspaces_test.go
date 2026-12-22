@@ -11,10 +11,10 @@ import (
 	"testing"
 	"uuid"
 
-	"github.com/waypoint-group/waypoint-be/internal/api"
-	userapi "github.com/waypoint-group/waypoint-be/internal/user"
-	workspaceapi "github.com/waypoint-group/waypoint-be/internal/workspace"
-	"github.com/waypoint-group/waypoint-be/tests/testlib"
+	"github.com/waypoint-group/waypoint/backend/internal/api"
+	userapi "github.com/waypoint-group/waypoint/backend/internal/user"
+	workspaceapi "github.com/waypoint-group/waypoint/backend/internal/workspace"
+	"github.com/waypoint-group/waypoint/backend/tests/testlib"
 )
 
 func TestWorkspaces_CreateMissingAuthorization(t *testing.T) {

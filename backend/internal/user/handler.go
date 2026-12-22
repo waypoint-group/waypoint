@@ -5,9 +5,9 @@ import (
 	"uuid"
 
 	"github.com/gin-gonic/gin"
-	"github.com/waypoint-group/waypoint-be/internal/api"
-	"github.com/waypoint-group/waypoint-be/internal/authn"
-	"github.com/waypoint-group/waypoint-be/internal/httpx"
+	"github.com/waypoint-group/waypoint/backend/internal/api"
+	"github.com/waypoint-group/waypoint/backend/internal/authn"
+	"github.com/waypoint-group/waypoint/backend/internal/httpx"
 )
 
 type Handler struct{ service *Service }

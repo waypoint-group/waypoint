@@ -4,11 +4,11 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/waypoint-group/waypoint-be/internal/db"
-	"github.com/waypoint-group/waypoint-be/internal/health"
-	"github.com/waypoint-group/waypoint-be/internal/httpx"
-	"github.com/waypoint-group/waypoint-be/internal/user"
-	"github.com/waypoint-group/waypoint-be/internal/workspace"
+	"github.com/waypoint-group/waypoint/backend/internal/db"
+	"github.com/waypoint-group/waypoint/backend/internal/health"
+	"github.com/waypoint-group/waypoint/backend/internal/httpx"
+	"github.com/waypoint-group/waypoint/backend/internal/user"
+	"github.com/waypoint-group/waypoint/backend/internal/workspace"
 )
 
 func newRouter(database *db.Database, services *Services, cfg *Config) *gin.Engine {

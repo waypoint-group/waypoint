@@ -3,7 +3,7 @@ package workspace
 import (
 	"net/http"
 
-	"github.com/waypoint-group/waypoint-be/internal/domainerr"
+	"github.com/waypoint-group/waypoint/backend/internal/domainerr"
 )
 
 var (

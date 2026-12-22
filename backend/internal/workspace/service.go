@@ -8,8 +8,8 @@ import (
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/waypoint-group/waypoint-be/internal/db"
-	"github.com/waypoint-group/waypoint-be/internal/db/sqlc"
+	"github.com/waypoint-group/waypoint/backend/internal/db"
+	"github.com/waypoint-group/waypoint/backend/internal/db/sqlc"
 )
 
 // Service manages workspaces and workspace membership.

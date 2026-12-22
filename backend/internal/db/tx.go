@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/waypoint-group/waypoint-be/internal/db/sqlc"
+	"github.com/waypoint-group/waypoint/backend/internal/db/sqlc"
 )
 
 // Transaction exposes queries bound to a PostgreSQL transaction.

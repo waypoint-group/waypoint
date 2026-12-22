@@ -13,8 +13,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/waypoint-group/waypoint-be/internal/db"
-	"github.com/waypoint-group/waypoint-be/internal/waypoint"
+	"github.com/waypoint-group/waypoint/backend/internal/db"
+	"github.com/waypoint-group/waypoint/backend/internal/waypoint"
 )
 
 // TestEnvironment owns shared services. Close it once after all fixtures close.

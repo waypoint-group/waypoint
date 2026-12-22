@@ -13,10 +13,10 @@ import (
 	"testing"
 	"uuid"
 
-	"github.com/waypoint-group/waypoint-be/internal/api"
-	userapi "github.com/waypoint-group/waypoint-be/internal/user"
+	"github.com/waypoint-group/waypoint/backend/internal/api"
+	userapi "github.com/waypoint-group/waypoint/backend/internal/user"
 
-	"github.com/waypoint-group/waypoint-be/tests/testlib"
+	"github.com/waypoint-group/waypoint/backend/tests/testlib"
 )
 
 func TestUsers_Create(t *testing.T) {

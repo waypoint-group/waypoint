@@ -7,7 +7,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/waypoint-group/waypoint-be/tests/testlib"
+	"github.com/waypoint-group/waypoint/backend/tests/testlib"
 )
 
 var testEnv *testlib.TestEnvironment
