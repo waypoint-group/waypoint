@@ -4,6 +4,7 @@ Waypoint is an open source workspace-based messaging platform.
 
 ## Development
 
+- [Shared API contract](api/README.md)
 - [Frontend](frontend/README.md)
 - [Backend](backend/README.md) · [Local setup](backend/docs/development/local-setup.md)
 
@@ -17,5 +18,7 @@ Run commands from this directory:
 | `just build` | Build both apps                                                             |
 | `just test`  | Run backend unit/integration tests and frontend Storybook browser tests     |
 | `just lint`  | Lint both apps                                                              |
+
+After editing `api/openapi.yaml`, run `just generate-api` and `just check-api` from the repository root. Commit both generated outputs with the contract.
 
 Use `just --list` for individual app commands.

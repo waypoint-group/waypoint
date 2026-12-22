@@ -1,25 +1,20 @@
-import { z } from "zod"
+import type { z } from "zod"
 
-// Lightweight entry for the workspace rail; the full workspace is fetched separately on open.
-export const workspacePreviewSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-})
+import { zWorkspace } from "@/lib/api/schemas.gen"
+
+export const workspacePreviewSchema = zWorkspace.pick({ id: true, name: true })
 
 export type WorkspacePreviewType = z.infer<typeof workspacePreviewSchema>
 
-export const workspaceSchema = workspacePreviewSchema
-  .extend({
-    members: z.array(
-      z
-        .object({
-          user_id: z.string(),
-          role: z.string(),
-        })
-        .transform(({ user_id, ...rest }) => ({ ...rest, userId: user_id }))
-    ),
-    created_at: z.iso.datetime({ offset: true }),
+export const workspaceSchema = zWorkspace.transform(
+  ({ created_at, members, ...rest }) => ({
+    ...rest,
+    members: members.map(({ user_id, ...member }) => ({
+      ...member,
+      userId: user_id,
+    })),
+    createdAt: created_at,
   })
-  .transform(({ created_at, ...rest }) => ({ ...rest, createdAt: created_at }))
+)
 
 export type WorkspaceType = z.infer<typeof workspaceSchema>

@@ -15,6 +15,10 @@ export default defineConfig({
   test: {
     projects: [
       {
+        resolve: { alias: { '@': dirname } },
+        test: { name: 'api', include: ['lib/api/**/*.test.ts'] },
+      },
+      {
         extends: true,
         plugins: [
           // The plugin will run tests for the stories defined in your Storybook config

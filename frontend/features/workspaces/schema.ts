@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { zCreateWorkspaceRequest } from "@/lib/api/schemas.gen"
+
 export const createWorkspaceSchema = z.object({
   name: z
     .string()
@@ -18,3 +20,7 @@ export const createWorkspaceSchema = z.object({
 export type CreateWorkspaceFormValuesType = z.infer<
   typeof createWorkspaceSchema
 >
+
+export const createWorkspaceRequestSchema = createWorkspaceSchema.pipe(
+  zCreateWorkspaceRequest
+)

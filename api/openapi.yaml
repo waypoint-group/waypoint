@@ -370,8 +370,12 @@ components:
       properties:
         id:
           type: string
+          format: uuid
+          x-go-type: string
         email:
           type: string
+          format: email
+          x-go-type: string
         user_name:
           type: string
         display_name:
@@ -396,6 +400,8 @@ components:
       properties:
         workspace_id:
           type: string
+          format: uuid
+          x-go-type: string
         workspace_name:
           type: string
     MeResponse:

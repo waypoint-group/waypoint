@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { zCreateUserRequest } from "@/lib/api/schemas.gen"
 import { usernameSchema } from "@/lib/schemas/user"
 
 export const onboardingSchema = z.object({
@@ -13,11 +14,11 @@ export const onboardingSchema = z.object({
 
 export type OnboardingFormValuesType = z.infer<typeof onboardingSchema>
 
-export const createUserRequestSchema = onboardingSchema.transform(
-  ({ username, displayName }) => ({
+export const createUserRequestSchema = onboardingSchema
+  .transform(({ username, displayName }) => ({
     user_name: username,
     display_name: displayName,
-  })
-)
+  }))
+  .pipe(zCreateUserRequest)
 
 export type CreateUserRequestType = z.infer<typeof createUserRequestSchema>
