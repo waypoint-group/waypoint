@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache"
 import { BackendAuthError, backendFetch } from "@/lib/backend"
 import { workspacePreviewSchema } from "@/lib/schemas/workspace"
 import {
-  createWorkspaceSchema,
+  createWorkspaceRequestSchema,
   type CreateWorkspaceFormValuesType,
 } from "@/features/workspaces/schema"
 
@@ -15,7 +15,7 @@ type CreateWorkspaceResultType =
 export const createWorkspace = async (
   values: CreateWorkspaceFormValuesType
 ): Promise<CreateWorkspaceResultType> => {
-  const validatedFields = createWorkspaceSchema.safeParse(values)
+  const validatedFields = createWorkspaceRequestSchema.safeParse(values)
 
   if (!validatedFields.success) {
     return { status: "error", message: "Invalid input" }

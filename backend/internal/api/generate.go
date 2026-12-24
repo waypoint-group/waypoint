@@ -1,4 +1,4 @@
-// Package api contains generated HTTP models and handwritten Gin path bindings.
+// Package api contains generated HTTP models.
 package api
 
-//go:generate sh ../../api/generate.sh
+//go:generate sh ../../../protocol/generate.sh go

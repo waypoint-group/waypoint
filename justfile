@@ -64,3 +64,17 @@ lint-backend:
 
 lint-frontend:
     cd frontend && bun run lint
+
+generate-protocol:
+    sh protocol/generate.sh
+
+generate-protocol-go:
+    sh protocol/generate.sh go
+
+generate-protocol-ts:
+    sh protocol/generate.sh ts
+
+check-protocol:
+    just --justfile backend/justfile check-protocol
+    sh protocol/generate.sh ts --check
+    cd frontend && bun run typecheck

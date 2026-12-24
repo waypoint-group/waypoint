@@ -29,9 +29,9 @@ clean:
     rm -rf build/
     go clean
 
-generate-api:
+generate-protocol:
     go generate ./internal/api
 
-check-api:
-    sh api/generate.sh --check
+check-protocol:
+    sh ../protocol/generate.sh go --check
     go test ./internal/httpx ./internal/waypoint
