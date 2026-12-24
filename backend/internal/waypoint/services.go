@@ -1,9 +1,9 @@
 package waypoint
 
 import (
-	"github.com/waypoint-group/waypoint-be/internal/db"
-	"github.com/waypoint-group/waypoint-be/internal/user"
-	"github.com/waypoint-group/waypoint-be/internal/workspace"
+	"github.com/waypoint-group/waypoint/backend/internal/db"
+	"github.com/waypoint-group/waypoint/backend/internal/user"
+	"github.com/waypoint-group/waypoint/backend/internal/workspace"
 )
 
 type Services struct {

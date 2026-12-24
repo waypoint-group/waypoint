@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/waypoint-group/waypoint-be/internal/domainerr"
+	"github.com/waypoint-group/waypoint/backend/internal/domainerr"
 )
 
 // HTTPError contains a status and a message that is safe to expose to clients.

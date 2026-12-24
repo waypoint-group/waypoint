@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/waypoint-group/waypoint-be/internal/text"
+	"github.com/waypoint-group/waypoint/backend/internal/text"
 )
 
 func TestParseWorkspaceNameRejectsEmpty(t *testing.T) {

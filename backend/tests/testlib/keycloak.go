@@ -17,7 +17,7 @@ import (
 	"github.com/MicahParks/keyfunc/v3"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
-	"github.com/waypoint-group/waypoint-be/internal/authn"
+	"github.com/waypoint-group/waypoint/backend/internal/authn"
 )
 
 //go:embed testdata/waypoint-test-realm.json

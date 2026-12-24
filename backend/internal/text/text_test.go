@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/waypoint-group/waypoint-be/internal/text"
+	"github.com/waypoint-group/waypoint/backend/internal/text"
 )
 
 func TestParseAcceptsEmpty(t *testing.T) {

@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/waypoint-group/waypoint-be/db/migrations"
-	"github.com/waypoint-group/waypoint-be/internal/db"
+	"github.com/waypoint-group/waypoint/backend/db/migrations"
+	"github.com/waypoint-group/waypoint/backend/internal/db"
 )
 
 // Waypoint application encapsulates the following:

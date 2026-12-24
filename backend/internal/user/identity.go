@@ -3,7 +3,7 @@ package user
 import (
 	"strings"
 
-	"github.com/waypoint-group/waypoint-be/internal/text"
+	"github.com/waypoint-group/waypoint/backend/internal/text"
 )
 
 type ExternalIdentity struct{ issuer, subject text.Text }

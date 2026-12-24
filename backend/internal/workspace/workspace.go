@@ -6,7 +6,7 @@ import (
 	"unicode/utf8"
 	"uuid"
 
-	"github.com/waypoint-group/waypoint-be/internal/text"
+	"github.com/waypoint-group/waypoint/backend/internal/text"
 )
 
 const (

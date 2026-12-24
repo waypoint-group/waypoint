@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/MicahParks/keyfunc/v3"
-	"github.com/waypoint-group/waypoint-be/internal/authn"
-	"github.com/waypoint-group/waypoint-be/internal/waypoint"
+	"github.com/waypoint-group/waypoint/backend/internal/authn"
+	"github.com/waypoint-group/waypoint/backend/internal/waypoint"
 )
 
 // ServeCommand configures the Waypoint HTTP server command.

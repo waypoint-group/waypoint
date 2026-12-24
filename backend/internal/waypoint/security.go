@@ -5,9 +5,9 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/waypoint-group/waypoint-be/internal/authn"
-	"github.com/waypoint-group/waypoint-be/internal/httpx"
-	"github.com/waypoint-group/waypoint-be/internal/user"
+	"github.com/waypoint-group/waypoint/backend/internal/authn"
+	"github.com/waypoint-group/waypoint/backend/internal/httpx"
+	"github.com/waypoint-group/waypoint/backend/internal/user"
 )
 
 type apiSecurity struct {

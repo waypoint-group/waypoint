@@ -1,4 +1,4 @@
-module github.com/waypoint-group/waypoint-be
+module github.com/waypoint-group/waypoint/backend
 
 go 1.27.1
 

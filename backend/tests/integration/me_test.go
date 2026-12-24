@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/waypoint-group/waypoint-be/internal/api"
+	"github.com/waypoint-group/waypoint/backend/internal/api"
 )
 
 func TestMe_Valid(t *testing.T) {

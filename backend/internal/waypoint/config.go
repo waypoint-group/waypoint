@@ -1,7 +1,7 @@
 package waypoint
 
 import (
-	"github.com/waypoint-group/waypoint-be/internal/authn"
+	"github.com/waypoint-group/waypoint/backend/internal/authn"
 )
 
 // Config contains the configuration used to construct a Waypoint application.

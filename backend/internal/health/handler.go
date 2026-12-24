@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/waypoint-group/waypoint-be/internal/db"
-	"github.com/waypoint-group/waypoint-be/internal/httpx"
+	"github.com/waypoint-group/waypoint/backend/internal/db"
+	"github.com/waypoint-group/waypoint/backend/internal/httpx"
 )
 
 type Handler struct{ database *db.Database }

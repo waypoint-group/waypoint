@@ -2,7 +2,7 @@ package main
 
 import (
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
-	"github.com/waypoint-group/waypoint-be/db/migrations"
+	"github.com/waypoint-group/waypoint/backend/db/migrations"
 )
 
 // MigrateCommand configures the database migration command.
