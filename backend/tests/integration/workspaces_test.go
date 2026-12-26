@@ -446,24 +446,7 @@ func TestWorkspaces_RemoveMemberMissingUser(t *testing.T) {
 	}
 	defer func() { _ = response.Body.Close() }()
 
-	payload, err := io.ReadAll(response.Body)
-	if err != nil {
-		t.Fatalf("read response: %v", err)
-	}
-
-	if response.StatusCode != http.StatusNotFound {
-		t.Fatalf(
-			"expected status %d, got %d: %s",
-			http.StatusNotFound,
-			response.StatusCode,
-			payload,
-		)
-	}
-	if got := strings.TrimSpace(
-		string(payload),
-	); got != workspaceapi.ErrWorkspaceMemberNotFound.Error() {
-		t.Fatalf("expected error %q, got %q", workspaceapi.ErrWorkspaceMemberNotFound, got)
-	}
+	assertWorkspaceNotFound(t, response)
 
 	assertWorkspaceMemberships(t, uut, token, created)
 }
@@ -498,32 +481,22 @@ func TestWorkspaces_GetNonMember(t *testing.T) {
 	created := createTestWorkspace(t, uut, token, "Engineering")
 	path := "/workspaces/" + created.ID.String()
 	createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
-	memberToken := workspaceToken(t, "linked-ada")
+	nonMemberToken := workspaceToken(t, "linked-ada")
 
-	response, err := uut.RequestWithAccessToken(t.Context(), http.MethodGet, path, nil, memberToken)
-	if err != nil {
-		t.Fatalf("send request: %v", err)
-	}
-	defer func() { _ = response.Body.Close() }()
-
-	payload, err := io.ReadAll(response.Body)
-	if err != nil {
-		t.Fatalf("read response: %v", err)
-	}
-
-	if response.StatusCode != http.StatusForbidden {
-		t.Fatalf(
-			"expected status %d, got %d: %s",
-			http.StatusForbidden,
-			response.StatusCode,
-			payload,
-		)
-	}
-	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrForbidden.Error() {
-		t.Fatalf("expected error %q, got %q", workspaceapi.ErrForbidden, got)
+	for _, endpoint := range []string{path} {
+		t.Run(endpoint, func(t *testing.T) {
+			response, err := uut.RequestWithAccessToken(
+				t.Context(), http.MethodGet, endpoint, nil, nonMemberToken,
+			)
+			if err != nil {
+				t.Fatalf("send request: %v", err)
+			}
+			defer func() { _ = response.Body.Close() }()
+			assertWorkspaceNotFound(t, response)
+		})
 	}
 
-	assertWorkspaceMemberships(t, uut, memberToken)
+	assertWorkspaceMemberships(t, uut, nonMemberToken)
 }
 
 func TestWorkspaces_AddMember(t *testing.T) {
@@ -750,29 +723,14 @@ func TestWorkspaces_DeleteAsMember(t *testing.T) {
 	}
 	defer func() { _ = response.Body.Close() }()
 
-	payload, err := io.ReadAll(response.Body)
-	if err != nil {
-		t.Fatalf("read response: %v", err)
-	}
-
-	if response.StatusCode != http.StatusForbidden {
-		t.Fatalf(
-			"expected status %d, got %d: %s",
-			http.StatusForbidden,
-			response.StatusCode,
-			payload,
-		)
-	}
-	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrForbidden.Error() {
-		t.Fatalf("expected error %q, got %q", workspaceapi.ErrForbidden, got)
-	}
+	assertWorkspaceNotFound(t, response)
 }
 
 func TestWorkspaces_RemoveMemberAsMember(t *testing.T) {
 	t.Parallel()
 	uut := newWaypoint(t)
 
-	createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
+	owner := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
 	token := workspaceToken(t, "ada")
 	created := createTestWorkspace(t, uut, token, "Engineering")
 	path := "/workspaces/" + created.ID.String()
@@ -806,34 +764,20 @@ func TestWorkspaces_RemoveMemberAsMember(t *testing.T) {
 		t.Fatalf("expected JSON content type, got %q", got)
 	}
 
-	response, err := uut.RequestWithAccessToken(
-		t.Context(),
-		http.MethodDelete,
-		membershipPath,
-		nil,
-		memberToken,
-	)
-	if err != nil {
-		t.Fatalf("send request: %v", err)
-	}
-	defer func() { _ = response.Body.Close() }()
+	for _, target := range []string{owner.ID, member.ID} {
+		t.Run(target, func(t *testing.T) {
+			response, err := uut.RequestWithAccessToken(
+				t.Context(), http.MethodDelete, path+"/users/"+target, nil, memberToken,
+			)
+			if err != nil {
+				t.Fatalf("send request: %v", err)
+			}
+			defer func() { _ = response.Body.Close() }()
 
-	payload, err := io.ReadAll(response.Body)
-	if err != nil {
-		t.Fatalf("read response: %v", err)
+			assertWorkspaceNotFound(t, response)
+		})
 	}
 
-	if response.StatusCode != http.StatusForbidden {
-		t.Fatalf(
-			"expected status %d, got %d: %s",
-			http.StatusForbidden,
-			response.StatusCode,
-			payload,
-		)
-	}
-	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrForbidden.Error() {
-		t.Fatalf("expected error %q, got %q", workspaceapi.ErrForbidden, got)
-	}
 }
 
 func TestWorkspaces_AddMemberAsMember(t *testing.T) {
@@ -886,22 +830,7 @@ func TestWorkspaces_AddMemberAsMember(t *testing.T) {
 	}
 	defer func() { _ = response.Body.Close() }()
 
-	payload, err := io.ReadAll(response.Body)
-	if err != nil {
-		t.Fatalf("read response: %v", err)
-	}
-
-	if response.StatusCode != http.StatusForbidden {
-		t.Fatalf(
-			"expected status %d, got %d: %s",
-			http.StatusForbidden,
-			response.StatusCode,
-			payload,
-		)
-	}
-	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrForbidden.Error() {
-		t.Fatalf("expected error %q, got %q", workspaceapi.ErrForbidden, got)
-	}
+	assertWorkspaceNotFound(t, response)
 }
 
 func TestWorkspaces_RemoveOwner(t *testing.T) {
@@ -1190,6 +1119,20 @@ func createTestWorkspace(
 	}
 
 	return result
+}
+
+func assertWorkspaceNotFound(t *testing.T, response *http.Response) {
+	t.Helper()
+	payload, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatalf("read response: %v", err)
+	}
+	if response.StatusCode != http.StatusNotFound {
+		t.Fatalf("expected 404, got %d: %s", response.StatusCode, payload)
+	}
+	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrWorkspaceNotFound.Error() {
+		t.Fatalf("expected error %q, got %q", workspaceapi.ErrWorkspaceNotFound, got)
+	}
 }
 
 // assertWorkspaceMemberships keeps workspace-related /me assertions in this suite.
