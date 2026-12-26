@@ -77,7 +77,7 @@ func (s *Service) CreateWorkspace(
 		return nil, fmt.Errorf("commit transaction: %w", err)
 	}
 
-	ws, err := workspaceFromRows(wsRow, []sqlc.WorkspaceMember{owner})
+	ws, err := NewWorkspaceFromDB(wsRow, []sqlc.WorkspaceMember{owner})
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +133,7 @@ func (s *Service) ReadWorkspace(
 		return nil, fmt.Errorf("commit transaction: %w", err)
 	}
 
-	ws, err := workspaceFromRows(wsRow, members)
+	ws, err := NewWorkspaceFromDB(wsRow, members)
 	if err != nil {
 		return nil, err
 	}
@@ -207,7 +207,7 @@ func (s *Service) AddWorkspaceMember(
 		return nil, fmt.Errorf("commit transaction: %w", err)
 	}
 
-	result := memberFromRow(member)
+	result := NewMemberFromDB(member)
 	return &result, nil
 }
 
@@ -350,36 +350,4 @@ func (s *Service) DeleteWorkspace(
 	}
 
 	return nil
-}
-
-// memberFromRow converts a database membership into its public representation.
-func memberFromRow(row sqlc.WorkspaceMember) WorkspaceMember {
-	return WorkspaceMember{
-		WorkspaceID: row.WorkspaceID,
-		UserID:      row.UserID,
-		Role:        WorkspaceRole(row.Role),
-	}
-}
-
-// workspaceFromRows combines workspace details and an ordered membership list.
-func workspaceFromRows(row sqlc.Workspace, members []sqlc.WorkspaceMember) (*Workspace, error) {
-	Name, err := ParseWorkspaceName(row.Name)
-	if err != nil {
-		return nil, err
-	}
-
-	Members := make([]WorkspaceMemberSummary, 0, len(members))
-	for _, member := range members {
-		Members = append(Members, WorkspaceMemberSummary{
-			UserID: member.UserID,
-			Role:   WorkspaceRole(member.Role),
-		})
-	}
-
-	return &Workspace{
-		ID:        row.ID,
-		Name:      Name,
-		CreatedAt: row.CreatedAt.Time,
-		Members:   Members,
-	}, nil
 }
