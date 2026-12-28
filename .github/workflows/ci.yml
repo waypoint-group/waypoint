@@ -63,7 +63,7 @@ jobs:
           working-directory: backend
       - uses: sqlc-dev/setup-sqlc@bac53b7fb28c039a6c7f5736fd1e89744021bdd6 # v5.0.0
         with:
-          sqlc-version: "1.31.1"
+          sqlc-version: "1.32.0"
       - run: go mod tidy -diff
         working-directory: backend
       - run: sqlc diff
