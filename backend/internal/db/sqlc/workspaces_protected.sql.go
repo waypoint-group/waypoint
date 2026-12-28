@@ -12,6 +12,7 @@ import (
 )
 
 const addWorkspaceMemberIfPermitted = `-- name: AddWorkspaceMemberIfPermitted :one
+
 INSERT INTO workspace_members (workspace_id, user_id)
 SELECT $1::uuid, $2::uuid
 WHERE EXISTS (
@@ -30,6 +31,9 @@ type AddWorkspaceMemberIfPermittedParams struct {
 	ActorID     uuid.UUID
 }
 
+// TODO: When adding role changes or ownership transfers, consider FOR SHARE
+// on the actor's membership in the authorization checks below to prevent
+// revocation before commit. Review lock ordering with cascading deletes.
 func (q *Queries) AddWorkspaceMemberIfPermitted(ctx context.Context, arg AddWorkspaceMemberIfPermittedParams) (WorkspaceMember, error) {
 	row := q.db.QueryRow(ctx, addWorkspaceMemberIfPermitted, arg.WorkspaceID, arg.UserID, arg.ActorID)
 	var i WorkspaceMember
@@ -89,29 +93,29 @@ func (q *Queries) ReadWorkspaceIfPermitted(ctx context.Context, arg ReadWorkspac
 }
 
 const removeWorkspaceMemberIfPermitted = `-- name: RemoveWorkspaceMemberIfPermitted :one
-WITH authorized_actor AS (
+WITH authorized AS (
     SELECT 1
-    FROM workspace_members AS wm1
-    WHERE wm1.workspace_id = $1
-        AND wm1.user_id = $2
-        AND wm1.role = 'owner'
+    FROM workspace_members AS actor
+    WHERE actor.workspace_id = $1
+        AND actor.user_id = $2
+        AND actor.role = 'owner'
 ), removed AS (
-    DELETE FROM workspace_members AS wm2
-    WHERE wm2.workspace_id = $1
-        AND wm2.user_id = $3
-        AND wm2.role <> 'owner'
-        AND EXISTS (SELECT 1 FROM authorized_actor)
+    DELETE FROM workspace_members AS member
+    WHERE member.workspace_id = $1
+        AND member.user_id = $3
+        AND member.role <> 'owner'
+        AND EXISTS (SELECT 1 FROM authorized)
     RETURNING 1
 )
 SELECT
-    EXISTS (SELECT 1 FROM authorized_actor) AS authorized,
+    EXISTS (SELECT 1 FROM authorized) AS authorized,
     EXISTS (SELECT 1 FROM removed) AS removed,
     EXISTS (
         SELECT 1
-        FROM workspace_members AS wm3
-        WHERE wm3.workspace_id = $1
-            AND wm3.user_id = $3
-            AND wm3.role = 'owner'
+        FROM workspace_members AS wm
+        WHERE wm.workspace_id = $1
+            AND wm.user_id = $3
+            AND wm.role = 'owner'
     ) AS target_is_owner
 `
 

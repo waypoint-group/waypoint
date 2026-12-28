@@ -12,6 +12,9 @@ import (
 
 type Querier interface {
 	AddChannelMember(ctx context.Context, arg AddChannelMemberParams) error
+	// TODO: When adding role changes or ownership transfers, consider FOR SHARE
+	// on the actor's membership in the authorization checks below to prevent
+	// revocation before commit. Review lock ordering with cascading deletes.
 	AddWorkspaceMemberIfPermitted(ctx context.Context, arg AddWorkspaceMemberIfPermittedParams) (WorkspaceMember, error)
 	AddWorkspaceOwner(ctx context.Context, arg AddWorkspaceOwnerParams) (WorkspaceMember, error)
 	CreateChannel(ctx context.Context, arg CreateChannelParams) (Channel, error)

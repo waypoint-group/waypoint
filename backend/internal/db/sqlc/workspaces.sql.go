@@ -54,10 +54,13 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 
 const deleteWorkspacesOwnedByUser = `-- name: DeleteWorkspacesOwnedByUser :exec
 DELETE FROM workspaces AS w
-USING workspace_members AS wm
-WHERE wm.workspace_id = w.id
-  AND wm.user_id = $1
-  AND wm.role = 'owner'
+WHERE EXISTS (
+    SELECT 1
+    FROM workspace_members AS wm
+    WHERE wm.workspace_id = w.id
+        AND wm.user_id = $1
+        AND wm.role = 'owner'
+)
 `
 
 func (q *Queries) DeleteWorkspacesOwnedByUser(ctx context.Context, userID uuid.UUID) error {

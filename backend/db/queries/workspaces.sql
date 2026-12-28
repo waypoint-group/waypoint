@@ -10,10 +10,13 @@ RETURNING *;
 
 -- name: DeleteWorkspacesOwnedByUser :exec
 DELETE FROM workspaces AS w
-USING workspace_members AS wm
-WHERE wm.workspace_id = w.id
-  AND wm.user_id = $1
-  AND wm.role = 'owner';
+WHERE EXISTS (
+    SELECT 1
+    FROM workspace_members AS wm
+    WHERE wm.workspace_id = w.id
+        AND wm.user_id = $1
+        AND wm.role = 'owner'
+);
 
 -- name: ReadUserWorkspaces :many
 SELECT w.id, w.name
