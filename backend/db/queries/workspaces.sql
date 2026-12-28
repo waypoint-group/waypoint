@@ -27,3 +27,14 @@ ORDER BY w.id;
 
 -- name: ListWorkspaceMembers :many
 SELECT * FROM workspace_members WHERE workspace_id = $1 ORDER BY user_id;
+
+-- name: IsWorkspaceMember :one
+SELECT EXISTS (
+    SELECT 1
+    FROM workspace_members AS wm
+    WHERE wm.workspace_id = sqlc.arg(workspace_id)
+        AND wm.user_id = sqlc.arg(actor_id)
+);
+
+-- TODO: Add an index on workspace_members (user_id, workspace_id) to speed up
+-- listing a user's workspaces and cascading membership deletes during user deletion.

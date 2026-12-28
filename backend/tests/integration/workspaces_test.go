@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"uuid"
@@ -483,7 +484,7 @@ func TestWorkspaces_GetNonMember(t *testing.T) {
 	createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
 	nonMemberToken := workspaceToken(t, "linked-ada")
 
-	for _, endpoint := range []string{path} {
+	for _, endpoint := range []string{path, path + "/users"} {
 		t.Run(endpoint, func(t *testing.T) {
 			response, err := uut.RequestWithAccessToken(
 				t.Context(), http.MethodGet, endpoint, nil, nonMemberToken,
@@ -542,6 +543,58 @@ func TestWorkspaces_AddMember(t *testing.T) {
 	}
 
 	assertWorkspaceMemberships(t, uut, memberToken, created)
+}
+
+func TestWorkspaces_MemberPagination(t *testing.T) {
+	t.Parallel()
+	uut := newWaypoint(t)
+	owner := createTestUserChecked(t, uut, "ada@example.com", "ada", "Ada")
+	token := workspaceToken(t, "ada")
+	ws := createTestWorkspace(t, uut, token, "Engineering")
+	member := createTestUserChecked(t, uut, "linked-ada@example.com", "linked-ada", "Another Ada")
+	path := "/workspaces/" + ws.ID.String() + "/users"
+	response, err := uut.RequestWithAccessToken(
+		t.Context(), http.MethodPost, path+"/"+member.ID, nil, token,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode != http.StatusCreated {
+		t.Fatalf("add member: expected 201, got %d", response.StatusCode)
+	}
+
+	ids := []string{owner.ID, member.ID}
+	slices.Sort(ids)
+	query := "?limit=1"
+	for _, id := range ids {
+		members := readWorkspaceMembersPage(t, uut, token, ws.ID, query)
+		if len(members) != 1 || members[0].UserID.String() != id {
+			t.Fatalf("expected only %s for %s, got %+v", id, query, members)
+		}
+		query = "?limit=1&after=" + members[0].UserID.String()
+	}
+	if members := readWorkspaceMembersPage(t, uut, token, ws.ID, query); len(members) != 0 {
+		t.Fatalf("expected exhausted page, got %+v", members)
+	}
+	if members := readWorkspaceMembersPage(t, uut, token, ws.ID, "?limit=100"); len(members) != 2 {
+		t.Fatalf("expected both members, got %+v", members)
+	}
+
+	for _, invalid := range []string{"limit=0", "limit=101", "limit=abc", "after=invalid"} {
+		t.Run(invalid, func(t *testing.T) {
+			resp, err := uut.RequestWithAccessToken(
+				t.Context(), http.MethodGet, path+"?"+invalid, nil, token,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = resp.Body.Close() }()
+			if resp.StatusCode != http.StatusBadRequest {
+				t.Fatalf("expected 400, got %d", resp.StatusCode)
+			}
+		})
+	}
 }
 
 func TestWorkspaces_GetMember(t *testing.T) {
@@ -777,7 +830,9 @@ func TestWorkspaces_RemoveMemberAsMember(t *testing.T) {
 			assertWorkspaceNotFound(t, response)
 		})
 	}
-
+	if members := readWorkspaceMembers(t, uut, token, created.ID); len(members) != 2 {
+		t.Fatalf("expected both memberships to remain, got %+v", members)
+	}
 }
 
 func TestWorkspaces_AddMemberAsMember(t *testing.T) {
@@ -1133,6 +1188,44 @@ func assertWorkspaceNotFound(t *testing.T, response *http.Response) {
 	if got := strings.TrimSpace(string(payload)); got != workspaceapi.ErrWorkspaceNotFound.Error() {
 		t.Fatalf("expected error %q, got %q", workspaceapi.ErrWorkspaceNotFound, got)
 	}
+}
+
+func readWorkspaceMembers(
+	t *testing.T,
+	uut *testlib.TestWaypoint,
+	token string,
+	workspaceID uuid.UUID,
+) []api.WorkspaceMemberProfile {
+	t.Helper()
+	return readWorkspaceMembersPage(t, uut, token, workspaceID, "")
+}
+
+func readWorkspaceMembersPage(
+	t *testing.T,
+	uut *testlib.TestWaypoint,
+	token string,
+	workspaceID uuid.UUID,
+	query string,
+) []api.WorkspaceMemberProfile {
+	t.Helper()
+	response, err := uut.RequestWithAccessToken(
+		t.Context(), http.MethodGet, "/workspaces/"+workspaceID.String()+"/users"+query, nil, token,
+	)
+	if err != nil {
+		t.Fatalf("read workspace members: %v", err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", response.StatusCode)
+	}
+	var page api.WorkspaceMembersPage
+	if err := json.NewDecoder(response.Body).Decode(&page); err != nil {
+		t.Fatal(err)
+	}
+	if page.WorkspaceID != workspaceID || page.MembersPage == nil {
+		t.Fatalf("unexpected workspace members page: %+v", page)
+	}
+	return page.MembersPage
 }
 
 // assertWorkspaceMemberships keeps workspace-related /me assertions in this suite.

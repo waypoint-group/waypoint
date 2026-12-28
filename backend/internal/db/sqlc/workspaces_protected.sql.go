@@ -8,6 +8,7 @@ package sqlc
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"uuid"
 )
 
@@ -90,6 +91,76 @@ func (q *Queries) ReadWorkspaceIfPermitted(ctx context.Context, arg ReadWorkspac
 	var i Workspace
 	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
 	return i, err
+}
+
+const readWorkspaceMembersPageIfPermitted = `-- name: ReadWorkspaceMembersPageIfPermitted :many
+SELECT
+    wm.user_id,
+    u.user_name,
+    u.display_name,
+    wm.role,
+    wm.joined_at
+FROM workspace_members AS wm
+JOIN users AS u ON u.id = wm.user_id
+WHERE wm.workspace_id = $1
+    AND EXISTS (
+        SELECT 1
+        FROM workspace_members AS actor
+        WHERE actor.workspace_id = wm.workspace_id
+            AND actor.user_id = $2
+    )
+    AND (
+        $3::uuid IS NULL
+        OR wm.user_id > $3::uuid
+    )
+ORDER BY wm.user_id
+LIMIT $4
+`
+
+type ReadWorkspaceMembersPageIfPermittedParams struct {
+	WorkspaceID uuid.UUID
+	ActorID     uuid.UUID
+	AfterUserID *uuid.UUID
+	Limit       int32
+}
+
+type ReadWorkspaceMembersPageIfPermittedRow struct {
+	UserID      uuid.UUID
+	UserName    string
+	DisplayName string
+	Role        string
+	JoinedAt    pgtype.Timestamptz
+}
+
+func (q *Queries) ReadWorkspaceMembersPageIfPermitted(ctx context.Context, arg ReadWorkspaceMembersPageIfPermittedParams) ([]ReadWorkspaceMembersPageIfPermittedRow, error) {
+	rows, err := q.db.Query(ctx, readWorkspaceMembersPageIfPermitted,
+		arg.WorkspaceID,
+		arg.ActorID,
+		arg.AfterUserID,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ReadWorkspaceMembersPageIfPermittedRow
+	for rows.Next() {
+		var i ReadWorkspaceMembersPageIfPermittedRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.UserName,
+			&i.DisplayName,
+			&i.Role,
+			&i.JoinedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const removeWorkspaceMemberIfPermitted = `-- name: RemoveWorkspaceMemberIfPermitted :one

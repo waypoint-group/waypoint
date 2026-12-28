@@ -6,6 +6,28 @@ JOIN workspace_members AS wm
 WHERE w.id = sqlc.arg(workspace_id)
     AND wm.user_id = sqlc.arg(actor_id);
 
+-- name: ReadWorkspaceMembersPageIfPermitted :many
+SELECT
+    wm.user_id,
+    u.user_name,
+    u.display_name,
+    wm.role,
+    wm.joined_at
+FROM workspace_members AS wm
+JOIN users AS u ON u.id = wm.user_id
+WHERE wm.workspace_id = sqlc.arg(workspace_id)
+    AND EXISTS (
+        SELECT 1
+        FROM workspace_members AS actor
+        WHERE actor.workspace_id = wm.workspace_id
+            AND actor.user_id = sqlc.arg(actor_id)
+    )
+    AND (
+        sqlc.narg(after_user_id)::uuid IS NULL
+        OR wm.user_id > sqlc.narg(after_user_id)::uuid
+    )
+ORDER BY wm.user_id
+LIMIT sqlc.arg('limit');
 
 -- TODO: When adding role changes or ownership transfers, consider FOR SHARE
 -- on the actor's membership in the authorization checks below to prevent

@@ -63,6 +63,64 @@ func (h *Handler) GetWorkspace(c *gin.Context) {
 	c.JSON(http.StatusOK, workspaceResponse(result))
 }
 
+func (h *Handler) GetWorkspaceMembersPage(c *gin.Context) {
+	workspaceID, err := uuid.Parse(c.Param("workspace_id"))
+	if err != nil {
+		httpx.Fail(c, httpx.ErrInvalidRequestParameters)
+		return
+	}
+
+	var queryParams api.GetWorkspaceMembersPageParams
+	if err := c.ShouldBindQuery(&queryParams); err != nil {
+		httpx.Fail(c, httpx.ErrInvalidRequestParameters)
+		return
+	}
+	limit := 50
+	if queryParams.Limit != nil {
+		limit = *queryParams.Limit
+	}
+	if limit < 1 || limit > 100 {
+		httpx.Fail(c, httpx.ErrInvalidRequestParameters)
+		return
+	}
+
+	ctx := c.Request.Context()
+	actor, ok := authn.ActorID(ctx)
+	if !ok {
+		httpx.Fail(c, httpx.ErrMissingActor)
+		return
+	}
+
+	page, err := h.service.ReadWorkspaceMembersPage(ctx, ReadWorkspaceMembersPageRequest{
+		WorkspaceID:   workspaceID,
+		AfterMemberID: queryParams.After,
+		Limit:         limit,
+		By:            actor,
+	})
+	if err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+
+	response := api.WorkspaceMembersPage{
+		WorkspaceID: page.WorkspaceID,
+		MembersPage: make([]api.WorkspaceMemberProfile, 0, len(page.Members)),
+	}
+	for _, m := range page.Members {
+		response.MembersPage = append(
+			response.MembersPage,
+			api.WorkspaceMemberProfile{
+				DisplayName: m.DisplayName.String(),
+				JoinedAt:    m.JoinedAt,
+				Role:        string(m.Role),
+				UserID:      m.UserID,
+				UserName:    m.UserName.String(),
+			},
+		)
+	}
+	c.JSON(http.StatusOK, response)
+}
+
 func (h *Handler) AddWorkspaceMember(c *gin.Context) {
 	workspaceID, err := uuid.Parse(c.Param("workspace_id"))
 	if err != nil {

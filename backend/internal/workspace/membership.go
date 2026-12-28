@@ -1,6 +1,8 @@
 package workspace
 
 import (
+	"github.com/waypoint-group/waypoint/backend/internal/user"
+	"time"
 	"uuid"
 
 	"github.com/waypoint-group/waypoint/backend/internal/db/sqlc"
@@ -36,4 +38,49 @@ func NewMemberFromDB(row sqlc.WorkspaceMember) WorkspaceMember {
 type WorkspaceMemberSummary struct {
 	UserID uuid.UUID
 	Role   WorkspaceRole
+}
+
+type WorkspaceMemberProfile struct {
+	UserID      uuid.UUID
+	UserName    user.Username
+	DisplayName user.DisplayName
+	Role        WorkspaceRole
+	JoinedAt    time.Time
+}
+
+// NewWorkspaceMemberProfileFromDB converts a database member profile into its
+// public representation.
+func NewWorkspaceMemberProfileFromDB(
+	userID uuid.UUID,
+	rawUserName, rawDisplayName, role string,
+	joinedAt time.Time,
+) WorkspaceMemberProfile {
+	userName, err := user.ParseUsername(rawUserName)
+	if err != nil {
+		panic(err)
+	}
+	displayName, err := user.ParseDisplayName(rawDisplayName)
+	if err != nil {
+		panic(err)
+	}
+	return WorkspaceMemberProfile{
+		UserID:      userID,
+		UserName:    userName,
+		DisplayName: displayName,
+		Role:        WorkspaceRole(role),
+		JoinedAt:    joinedAt,
+	}
+}
+
+type WorkspaceMembersPage struct {
+	WorkspaceID uuid.UUID
+	Members     []WorkspaceMemberProfile
+}
+
+type ReadWorkspaceMembersPageRequest struct {
+	WorkspaceID   uuid.UUID
+	AfterMemberID *uuid.UUID
+	// TODO: Should this be unsigned?
+	Limit int
+	By    uuid.UUID
 }
