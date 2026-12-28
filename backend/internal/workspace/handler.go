@@ -28,7 +28,7 @@ func (h *Handler) CreateWorkspace(c *gin.Context) {
 		return
 	}
 
-	result, err := h.service.CreateWorkspace(
+	ws, err := h.service.CreateWorkspace(
 		ctx,
 		CreateWorkspaceRequest{WorkspaceName: req.Name, By: actor},
 	)
@@ -37,7 +37,7 @@ func (h *Handler) CreateWorkspace(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, workspaceResponse(result))
+	c.JSON(http.StatusCreated, workspaceResponse(ws))
 }
 
 func (h *Handler) GetWorkspace(c *gin.Context) {
@@ -46,21 +46,27 @@ func (h *Handler) GetWorkspace(c *gin.Context) {
 		httpx.Fail(c, httpx.ErrInvalidRequestParameters)
 		return
 	}
+
 	ctx := c.Request.Context()
 	actor, ok := authn.ActorID(ctx)
 	if !ok {
 		httpx.Fail(c, httpx.ErrMissingActor)
 		return
 	}
-	result, err := h.service.ReadWorkspace(
+
+	ws, err := h.service.ReadWorkspace(
 		ctx,
-		ReadWorkspaceRequest{WorkspaceID: workspaceID, By: actor},
+		ReadWorkspaceRequest{
+			WorkspaceID: workspaceID,
+			PageLimit:   50,
+			By:          actor,
+		},
 	)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, workspaceResponse(result))
+	c.JSON(http.StatusOK, workspaceResponse(ws))
 }
 
 func (h *Handler) GetWorkspaceMembersPage(c *gin.Context) {
@@ -153,7 +159,6 @@ func (h *Handler) AddWorkspaceMember(c *gin.Context) {
 	c.JSON(http.StatusCreated, &api.WorkspaceMember{
 		WorkspaceID: result.WorkspaceID,
 		UserID:      result.UserID,
-		Role:        api.WorkspaceMemberRole(result.Role),
 	})
 }
 
@@ -215,16 +220,22 @@ func (h *Handler) DeleteWorkspace(c *gin.Context) {
 }
 
 // workspaceResponse maps domain values to the wire contract.
-func workspaceResponse(workspace *Workspace) api.Workspace {
-	members := make([]api.WorkspaceMemberSummary, 0, len(workspace.Members))
-	for _, member := range workspace.Members {
-		members = append(members, api.WorkspaceMemberSummary{
-			UserID: member.UserID,
-			Role:   api.WorkspaceMemberSummaryRole(member.Role),
+func workspaceResponse(workspace WorkspaceAndMembersPage) api.Workspace {
+	membersPage := make([]api.WorkspaceMemberProfile, 0, len(workspace.members))
+	for _, m := range workspace.members {
+		membersPage = append(membersPage, api.WorkspaceMemberProfile{
+			DisplayName: m.DisplayName.String(),
+			JoinedAt:    m.JoinedAt,
+			Role:        string(m.Role),
+			UserID:      m.UserID,
+			UserName:    m.UserName.String(),
 		})
 	}
+
 	return api.Workspace{
-		ID: workspace.ID, Name: workspace.Name.value.String(),
-		CreatedAt: workspace.CreatedAt, Members: members,
+		ID:          workspace.workspace.ID,
+		Name:        workspace.workspace.Name.String(),
+		CreatedAt:   workspace.workspace.CreatedAt,
+		MembersPage: membersPage,
 	}
 }

@@ -16,7 +16,7 @@ type Querier interface {
 	// on the actor's membership in the authorization checks below to prevent
 	// revocation before commit. Review lock ordering with cascading deletes.
 	AddWorkspaceMemberIfPermitted(ctx context.Context, arg AddWorkspaceMemberIfPermittedParams) (WorkspaceMember, error)
-	AddWorkspaceOwner(ctx context.Context, arg AddWorkspaceOwnerParams) (WorkspaceMember, error)
+	AddWorkspaceOwner(ctx context.Context, arg AddWorkspaceOwnerParams) (AddWorkspaceOwnerRow, error)
 	CreateChannel(ctx context.Context, arg CreateChannelParams) (Channel, error)
 	CreateChannelMessage(ctx context.Context, arg CreateChannelMessageParams) (ChannelMessage, error)
 	CreateDirectMessage(ctx context.Context, arg CreateDirectMessageParams) (DirectMessage, error)
@@ -36,7 +36,6 @@ type Querier interface {
 	ListUserIdentities(ctx context.Context) ([]UserIdentity, error)
 	ListUsers(ctx context.Context) ([]User, error)
 	ListWorkspaceChannels(ctx context.Context, workspaceID uuid.UUID) ([]Channel, error)
-	ListWorkspaceMembers(ctx context.Context, workspaceID uuid.UUID) ([]WorkspaceMember, error)
 	// Serialize user operations through their shared parent row.
 	// The lock lasts until the surrounding transaction commits or rolls back.
 	//

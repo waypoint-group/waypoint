@@ -8,13 +8,24 @@ package sqlc
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"uuid"
 )
 
 const addWorkspaceOwner = `-- name: AddWorkspaceOwner :one
-INSERT INTO workspace_members (workspace_id, user_id, role)
-VALUES ($1, $2, 'owner')
-RETURNING workspace_id, user_id, role, joined_at
+WITH owner AS (
+    INSERT INTO workspace_members (workspace_id, user_id, role)
+    VALUES ($1, $2, 'owner')
+    RETURNING user_id, role, joined_at
+)
+SELECT
+    owner.user_id,
+    u.user_name,
+    u.display_name,
+    owner.role,
+    owner.joined_at
+FROM owner
+JOIN users AS u ON u.id = owner.user_id
 `
 
 type AddWorkspaceOwnerParams struct {
@@ -22,12 +33,21 @@ type AddWorkspaceOwnerParams struct {
 	UserID      uuid.UUID
 }
 
-func (q *Queries) AddWorkspaceOwner(ctx context.Context, arg AddWorkspaceOwnerParams) (WorkspaceMember, error) {
+type AddWorkspaceOwnerRow struct {
+	UserID      uuid.UUID
+	UserName    string
+	DisplayName string
+	Role        string
+	JoinedAt    pgtype.Timestamptz
+}
+
+func (q *Queries) AddWorkspaceOwner(ctx context.Context, arg AddWorkspaceOwnerParams) (AddWorkspaceOwnerRow, error) {
 	row := q.db.QueryRow(ctx, addWorkspaceOwner, arg.WorkspaceID, arg.UserID)
-	var i WorkspaceMember
+	var i AddWorkspaceOwnerRow
 	err := row.Scan(
-		&i.WorkspaceID,
 		&i.UserID,
+		&i.UserName,
+		&i.DisplayName,
 		&i.Role,
 		&i.JoinedAt,
 	)
@@ -87,35 +107,6 @@ func (q *Queries) IsWorkspaceMember(ctx context.Context, arg IsWorkspaceMemberPa
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
-}
-
-const listWorkspaceMembers = `-- name: ListWorkspaceMembers :many
-SELECT workspace_id, user_id, role, joined_at FROM workspace_members WHERE workspace_id = $1 ORDER BY user_id
-`
-
-func (q *Queries) ListWorkspaceMembers(ctx context.Context, workspaceID uuid.UUID) ([]WorkspaceMember, error) {
-	rows, err := q.db.Query(ctx, listWorkspaceMembers, workspaceID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []WorkspaceMember
-	for rows.Next() {
-		var i WorkspaceMember
-		if err := rows.Scan(
-			&i.WorkspaceID,
-			&i.UserID,
-			&i.Role,
-			&i.JoinedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const readUserWorkspaces = `-- name: ReadUserWorkspaces :many

@@ -4,9 +4,19 @@ VALUES ($1, $2)
 RETURNING *;
 
 -- name: AddWorkspaceOwner :one
-INSERT INTO workspace_members (workspace_id, user_id, role)
-VALUES ($1, $2, 'owner')
-RETURNING *;
+WITH owner AS (
+    INSERT INTO workspace_members (workspace_id, user_id, role)
+    VALUES ($1, $2, 'owner')
+    RETURNING user_id, role, joined_at
+)
+SELECT
+    owner.user_id,
+    u.user_name,
+    u.display_name,
+    owner.role,
+    owner.joined_at
+FROM owner
+JOIN users AS u ON u.id = owner.user_id;
 
 -- name: DeleteWorkspacesOwnedByUser :exec
 DELETE FROM workspaces AS w
@@ -24,9 +34,6 @@ FROM workspaces AS w
 JOIN workspace_members AS wm ON wm.workspace_id = w.id
 WHERE wm.user_id = $1
 ORDER BY w.id;
-
--- name: ListWorkspaceMembers :many
-SELECT * FROM workspace_members WHERE workspace_id = $1 ORDER BY user_id;
 
 -- name: IsWorkspaceMember :one
 SELECT EXISTS (

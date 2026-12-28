@@ -80,7 +80,6 @@ export const addWorkspaceMember = async (
       }
     }
 
-    // Members come from getWorkspace in the workspace layout.
     revalidatePath(`/workspaces/${workspaceId}`, "layout")
 
     return { status: "ok" }

@@ -42,18 +42,7 @@ type CreateWorkspaceRequest struct {
 
 type ReadWorkspaceRequest struct {
 	WorkspaceID uuid.UUID
-	By          uuid.UUID
-}
-
-type AddWorkspaceMemberRequest struct {
-	WorkspaceID uuid.UUID
-	NewMemberID uuid.UUID
-	By          uuid.UUID
-}
-
-type RemoveWorkspaceMemberRequest struct {
-	WorkspaceID uuid.UUID
-	MemberID    uuid.UUID
+	PageLimit   uint
 	By          uuid.UUID
 }
 
@@ -65,29 +54,23 @@ type DeleteWorkspaceRequest struct {
 type Workspace struct {
 	ID        uuid.UUID
 	Name      WorkspaceName
-	Members   []WorkspaceMemberSummary
 	CreatedAt time.Time
 }
 
+type WorkspaceAndMembersPage struct {
+	workspace Workspace
+	members   []WorkspaceMemberProfile
+}
+
 // NewWorkspaceFromDB combines workspace details and an ordered membership list.
-func NewWorkspaceFromDB(row sqlc.Workspace, members []sqlc.WorkspaceMember) (*Workspace, error) {
+func NewWorkspaceFromDB(row sqlc.Workspace) (Workspace, error) {
 	Name, err := ParseWorkspaceName(row.Name)
 	if err != nil {
 		panic(err)
 	}
-
-	Members := make([]WorkspaceMemberSummary, 0, len(members))
-	for _, member := range members {
-		Members = append(Members, WorkspaceMemberSummary{
-			UserID: member.UserID,
-			Role:   WorkspaceRole(member.Role),
-		})
-	}
-
-	return &Workspace{
+	return Workspace{
 		ID:        row.ID,
 		Name:      Name,
 		CreatedAt: row.CreatedAt.Time,
-		Members:   Members,
 	}, nil
 }
