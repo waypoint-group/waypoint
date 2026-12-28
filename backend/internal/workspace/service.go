@@ -90,7 +90,7 @@ func (s *Service) CreateWorkspace(
 func (s *Service) ReadWorkspace(
 	ctx context.Context,
 	request ReadWorkspaceRequest,
-) (*Workspace, error) {
+) (_ *Workspace, readWorkspaceError error) {
 	tx, err := s.database.BeginTxWithOpts(ctx, pgx.TxOptions{
 		IsoLevel:   pgx.RepeatableRead,
 		AccessMode: pgx.ReadOnly,
@@ -98,7 +98,14 @@ func (s *Service) ReadWorkspace(
 	if err != nil {
 		return nil, err
 	}
-	defer tx.RollbackUnlessClosed(ctx)
+	defer func() {
+		if err := tx.RollbackUnlessClosed(ctx); err != nil {
+			readWorkspaceError = errors.Join(
+				readWorkspaceError,
+				fmt.Errorf("rollback transaction: %w", err),
+			)
+		}
+	}()
 
 	wsRow, err := tx.ReadWorkspaceIfPermitted(
 		ctx,
@@ -111,11 +118,6 @@ func (s *Service) ReadWorkspace(
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrWorkspaceNotFound
 		}
-		// Should this be checked too? Any other DB errors to check?
-		//
-		// if db.IsForeignKeyViolation(err, "workspaces_id_fkey") {
-		// 	return nil, ErrWorkspaceNotFound
-		// }
 		return nil, fmt.Errorf("select workspace: %w", err)
 	}
 	members, err := tx.ListWorkspaceMembers(ctx, request.WorkspaceID)
