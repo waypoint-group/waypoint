@@ -1,28 +1,30 @@
-import { notFound, redirect } from "next/navigation"
+import { HydrationBoundary, dehydrate, noop } from "@tanstack/react-query"
 
-import { SidebarLayout } from "@/components/app-shell/sidebar-layout"
-import { ChannelList } from "@/features/channels/components/channel-list"
+import { WorkspaceShell } from "@/features/workspaces/components/workspace-shell"
 import { getWorkspace } from "@/features/workspaces/data"
+import { workspaceQueryKey } from "@/features/workspaces/query-keys"
+import { getQueryClient } from "@/lib/query/client"
 
 const WorkspaceLayout = async ({
   children,
   params,
 }: LayoutProps<"/workspaces/[workspaceId]">) => {
   const { workspaceId } = await params
-  const result = await getWorkspace(workspaceId)
+  const queryClient = getQueryClient()
 
-  if (result.status === "unauthenticated") {
-    redirect("/")
-  }
-
-  if (result.status === "notFound") {
-    notFound()
-  }
+  // Not awaited, so a workspace the client already has (e.g. just created) shows without waiting for this.
+  // Errors are left to WorkspaceShell, which gets them through the dehydrated query.
+  queryClient
+    .query({
+      queryKey: workspaceQueryKey(workspaceId),
+      queryFn: () => getWorkspace(workspaceId),
+    })
+    .catch(noop)
 
   return (
-    <SidebarLayout sidebar={<ChannelList workspace={result.data} />}>
-      {children}
-    </SidebarLayout>
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <WorkspaceShell workspaceId={workspaceId}>{children}</WorkspaceShell>
+    </HydrationBoundary>
   )
 }
 

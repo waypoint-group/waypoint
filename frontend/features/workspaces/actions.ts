@@ -3,14 +3,15 @@
 import { revalidatePath } from "next/cache"
 
 import { BackendAuthError, backendFetch } from "@/lib/backend"
-import { workspacePreviewSchema } from "@/lib/schemas/workspace"
+import { workspaceSchema, type WorkspaceType } from "@/lib/schemas/workspace"
 import {
   createWorkspaceRequestSchema,
   type CreateWorkspaceFormValuesType,
 } from "@/features/workspaces/schema"
 
 type CreateWorkspaceResultType =
-  { status: "ok"; workspaceId: string } | { status: "error"; message: string }
+  | { status: "ok"; workspace: WorkspaceType }
+  | { status: "error"; message: string }
 
 export const createWorkspace = async (
   values: CreateWorkspaceFormValuesType
@@ -39,12 +40,12 @@ export const createWorkspace = async (
       }
     }
 
-    const workspace = workspacePreviewSchema.parse(await response.json())
+    const workspace = workspaceSchema.parse(await response.json())
 
     // The workspace rail is rendered from bootstrap data in the (app) layout.
     revalidatePath("/", "layout")
 
-    return { status: "ok", workspaceId: workspace.id }
+    return { status: "ok", workspace }
   } catch (error) {
     if (error instanceof BackendAuthError) {
       return {

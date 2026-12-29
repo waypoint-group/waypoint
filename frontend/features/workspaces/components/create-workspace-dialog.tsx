@@ -1,6 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useQueryClient } from "@tanstack/react-query"
 import { PlusIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -24,6 +25,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { createWorkspace } from "@/features/workspaces/actions"
+import type { WorkspaceResultType } from "@/features/workspaces/data"
+import { workspaceQueryKey } from "@/features/workspaces/query-keys"
 import {
   createWorkspaceSchema,
   type CreateWorkspaceFormValuesType,
@@ -31,6 +34,7 @@ import {
 
 export const CreateWorkspaceDialog = () => {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
@@ -51,8 +55,14 @@ export const CreateWorkspaceDialog = () => {
       return
     }
 
+    const { workspace } = result
+
+    // Seeded so the new workspace renders right away instead of waiting to be fetched back.
+    const cachedResult: WorkspaceResultType = { status: "ok", data: workspace }
+    queryClient.setQueryData(workspaceQueryKey(workspace.id), cachedResult)
+
     setOpen(false)
-    router.push(`/workspaces/${result.workspaceId}`)
+    router.push(`/workspaces/${workspace.id}`)
   }
 
   return (

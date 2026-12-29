@@ -9,6 +9,7 @@ export const preferencesCookieName = (userId: string) =>
 export const preferencesSchema = z.object({
   workspaceOrder: z.array(z.string()).optional().catch(undefined),
   sidebarWidth: z.number().positive().optional().catch(undefined),
+  isSidePanelOpen: z.boolean().optional().catch(undefined),
 })
 
 export type PreferencesType = z.infer<typeof preferencesSchema>
