@@ -8,18 +8,6 @@ import (
 	"uuid"
 )
 
-// Defines values for WorkspaceMemberRole.
-const (
-	WorkspaceMemberRoleMember WorkspaceMemberRole = "member"
-	WorkspaceMemberRoleOwner  WorkspaceMemberRole = "owner"
-)
-
-// Defines values for WorkspaceMemberSummaryRole.
-const (
-	WorkspaceMemberSummaryRoleMember WorkspaceMemberSummaryRole = "member"
-	WorkspaceMemberSummaryRoleOwner  WorkspaceMemberSummaryRole = "owner"
-)
-
 // CreateUserRequest defines model for CreateUserRequest.
 type CreateUserRequest struct {
 	DisplayName string `binding:"required" json:"display_name"`
@@ -54,21 +42,17 @@ type UserResponse struct {
 
 // Workspace defines model for Workspace.
 type Workspace struct {
-	CreatedAt time.Time                `binding:"required" json:"created_at"`
-	ID        uuid.UUID                `binding:"required" json:"id"`
-	Members   []WorkspaceMemberSummary `binding:"required" json:"members"`
-	Name      string                   `binding:"required" json:"name"`
+	CreatedAt   time.Time                `binding:"required" json:"created_at"`
+	ID          uuid.UUID                `binding:"required" json:"id"`
+	MembersPage []WorkspaceMemberProfile `binding:"required" json:"members_page"`
+	Name        string                   `binding:"required" json:"name"`
 }
 
 // WorkspaceMember defines model for WorkspaceMember.
 type WorkspaceMember struct {
-	Role        WorkspaceMemberRole `binding:"required" json:"role"`
-	UserID      uuid.UUID           `binding:"required" json:"user_id"`
-	WorkspaceID uuid.UUID           `binding:"required" json:"workspace_id"`
+	UserID      uuid.UUID `binding:"required" json:"user_id"`
+	WorkspaceID uuid.UUID `binding:"required" json:"workspace_id"`
 }
-
-// WorkspaceMemberRole defines model for WorkspaceMember.Role.
-type WorkspaceMemberRole string
 
 // WorkspaceMemberProfile defines model for WorkspaceMemberProfile.
 type WorkspaceMemberProfile struct {
@@ -78,15 +62,6 @@ type WorkspaceMemberProfile struct {
 	UserID      uuid.UUID `binding:"required" json:"user_id"`
 	UserName    string    `binding:"required" json:"user_name"`
 }
-
-// WorkspaceMemberSummary defines model for WorkspaceMemberSummary.
-type WorkspaceMemberSummary struct {
-	Role   WorkspaceMemberSummaryRole `binding:"required" json:"role"`
-	UserID uuid.UUID                  `binding:"required" json:"user_id"`
-}
-
-// WorkspaceMemberSummaryRole defines model for WorkspaceMemberSummary.Role.
-type WorkspaceMemberSummaryRole string
 
 // WorkspaceMembersPage defines model for WorkspaceMembersPage.
 type WorkspaceMembersPage struct {

@@ -465,9 +465,13 @@ func TestWorkspaces_Create(t *testing.T) {
 		created.CreatedAt.IsZero() {
 		t.Fatalf("unexpected workspace: %+v", created)
 	}
-	if len(created.Members) != 1 || created.Members[0].UserID.String() != owner.ID ||
-		created.Members[0].Role != "owner" {
-		t.Fatalf("expected creator as sole owner, got %+v", created.Members)
+	members := readWorkspaceMembers(t, uut, token, created.ID)
+	if len(members) != 1 || members[0].UserID.String() != owner.ID ||
+		members[0].Role != "owner" {
+		t.Fatalf("expected creator as sole owner, got %+v", members)
+	}
+	if !slices.Equal(created.MembersPage, members) {
+		t.Fatalf("created workspace members = %+v, want %+v", created.MembersPage, members)
 	}
 
 	assertWorkspaceMemberships(t, uut, token, created)
@@ -533,12 +537,13 @@ func TestWorkspaces_AddMember(t *testing.T) {
 	}
 
 	var added api.WorkspaceMember
-	if err := json.NewDecoder(response.Body).Decode(&added); err != nil {
+	decoder := json.NewDecoder(response.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&added); err != nil {
 		t.Fatal(err)
 	}
 
-	if added.UserID.String() != member.ID || added.Role != "member" ||
-		added.WorkspaceID != created.ID {
+	if added.UserID.String() != member.ID || added.WorkspaceID != created.ID {
 		t.Fatalf("unexpected membership: %+v", added)
 	}
 
@@ -654,8 +659,15 @@ func TestWorkspaces_GetMember(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if read.ID != created.ID || read.Name != created.Name || len(read.Members) != 2 {
+	if read.ID != created.ID || read.Name != created.Name {
 		t.Fatalf("unexpected workspace: %+v", read)
+	}
+	members := readWorkspaceMembers(t, uut, memberToken, read.ID)
+	if len(members) != 2 {
+		t.Fatalf("expected two members, got %+v", members)
+	}
+	if !slices.Equal(read.MembersPage, members) {
+		t.Fatalf("workspace members = %+v, want %+v", read.MembersPage, members)
 	}
 }
 

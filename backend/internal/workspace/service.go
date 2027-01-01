@@ -34,15 +34,15 @@ func NewService(database *db.Database) *Service {
 func (s *Service) CreateWorkspace(
 	ctx context.Context,
 	request CreateWorkspaceRequest,
-) (_ *Workspace, createWorkspaceError error) {
+) (_ WorkspaceAndMembersPage, createWorkspaceError error) {
 	name, err := ParseWorkspaceName(request.WorkspaceName)
 	if err != nil {
-		return nil, err
+		return WorkspaceAndMembersPage{}, err
 	}
 
 	tx, err := s.database.BeginTx(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("begin transaction: %w", err)
+		return WorkspaceAndMembersPage{}, fmt.Errorf("begin transaction: %w", err)
 	}
 	defer func() {
 		if err := tx.RollbackUnlessClosed(ctx); err != nil {
@@ -58,7 +58,7 @@ func (s *Service) CreateWorkspace(
 		sqlc.CreateWorkspaceParams{ID: uuid.NewV7(), Name: name.value.String()},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("create workspace: %w", err)
+		return WorkspaceAndMembersPage{}, fmt.Errorf("create workspace: %w", err)
 	}
 
 	owner, err := tx.AddWorkspaceOwner(
@@ -70,33 +70,41 @@ func (s *Service) CreateWorkspace(
 	)
 	if err != nil {
 		if db.IsForeignKeyViolation(err, "workspace_members_user_id_fkey") {
-			return nil, ErrUserNotFound
+			return WorkspaceAndMembersPage{}, ErrUserNotFound
 		}
-		return nil, fmt.Errorf("add workspace owner: %w", err)
+		return WorkspaceAndMembersPage{}, fmt.Errorf("add workspace owner: %w", err)
 	}
+
+	ws, err := NewWorkspaceFromDB(wsRow)
+	if err != nil {
+		return WorkspaceAndMembersPage{}, err
+	}
+	profile := NewWorkspaceMemberProfileFromDB(
+		owner.UserID, owner.UserName, owner.DisplayName, owner.Role, owner.JoinedAt.Time,
+	)
 
 	if err := tx.Commit(ctx); err != nil {
-		return nil, fmt.Errorf("commit transaction: %w", err)
+		return WorkspaceAndMembersPage{}, fmt.Errorf("commit transaction: %w", err)
 	}
 
-	ws, err := NewWorkspaceFromDB(wsRow, []sqlc.WorkspaceMember{owner})
-	if err != nil {
-		return nil, err
-	}
-	return ws, nil
+	return WorkspaceAndMembersPage{
+		workspace: ws,
+		members:   []WorkspaceMemberProfile{profile},
+	}, nil
 }
 
 // ReadWorkspace returns workspace details to a current member.
 func (s *Service) ReadWorkspace(
 	ctx context.Context,
 	request ReadWorkspaceRequest,
-) (_ *Workspace, readWorkspaceError error) {
+) (_ WorkspaceAndMembersPage, readWorkspaceError error) {
+	// Read the workspace and its first members page from the same snapshot.
 	tx, err := s.database.BeginTxWithOpts(ctx, pgx.TxOptions{
 		IsoLevel:   pgx.RepeatableRead,
 		AccessMode: pgx.ReadOnly,
 	})
 	if err != nil {
-		return nil, err
+		return WorkspaceAndMembersPage{}, fmt.Errorf("begin transaction: %w", err)
 	}
 	defer func() {
 		if err := tx.RollbackUnlessClosed(ctx); err != nil {
@@ -116,22 +124,33 @@ func (s *Service) ReadWorkspace(
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrWorkspaceNotFound
+			return WorkspaceAndMembersPage{}, ErrWorkspaceNotFound
 		}
-		return nil, fmt.Errorf("select workspace: %w", err)
+		return WorkspaceAndMembersPage{}, fmt.Errorf("select workspace: %w", err)
 	}
-	members, err := tx.ListWorkspaceMembers(ctx, request.WorkspaceID)
+
+	membersPage, err := readWorkspaceMembersPage(
+		ctx,
+		tx,
+		ReadWorkspaceMembersPageRequest{
+			WorkspaceID: request.WorkspaceID,
+			By:          request.By,
+			Limit:       int(request.PageLimit),
+		},
+	)
 	if err != nil {
-		return nil, fmt.Errorf("list workspace members: %w", err)
+		return WorkspaceAndMembersPage{}, err
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, fmt.Errorf("commit transaction: %w", err)
-	}
-	ws, err := NewWorkspaceFromDB(wsRow, members)
+
+	ws, err := NewWorkspaceFromDB(wsRow)
 	if err != nil {
-		return nil, err
+		return WorkspaceAndMembersPage{}, err
 	}
-	return ws, nil
+
+	return WorkspaceAndMembersPage{
+		workspace: ws,
+		members:   membersPage,
+	}, nil
 }
 
 // ReadWorkspaceMembersPage returns a paginated list of members for a given

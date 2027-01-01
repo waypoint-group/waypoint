@@ -1,11 +1,11 @@
 package workspace
 
 import (
-	"github.com/waypoint-group/waypoint/backend/internal/user"
 	"time"
 	"uuid"
 
 	"github.com/waypoint-group/waypoint/backend/internal/db/sqlc"
+	"github.com/waypoint-group/waypoint/backend/internal/user"
 )
 
 // WorkspaceRole determines a member’s permissions within a workspace.
@@ -23,7 +23,6 @@ const (
 type WorkspaceMember struct {
 	WorkspaceID uuid.UUID
 	UserID      uuid.UUID
-	Role        WorkspaceRole
 }
 
 // NewMemberFromDB converts a database membership into its public representation.
@@ -31,13 +30,7 @@ func NewMemberFromDB(row sqlc.WorkspaceMember) WorkspaceMember {
 	return WorkspaceMember{
 		WorkspaceID: row.WorkspaceID,
 		UserID:      row.UserID,
-		Role:        WorkspaceRole(row.Role),
 	}
-}
-
-type WorkspaceMemberSummary struct {
-	UserID uuid.UUID
-	Role   WorkspaceRole
 }
 
 type WorkspaceMemberProfile struct {
@@ -77,10 +70,25 @@ type WorkspaceMembersPage struct {
 	Members     []WorkspaceMemberProfile
 }
 
+type AddWorkspaceMemberRequest struct {
+	WorkspaceID uuid.UUID
+	// TODO: Rename to `ToAddMemberID`
+	NewMemberID uuid.UUID
+	// TODO: Move these to the top in each struct like this one.
+	By uuid.UUID
+}
+
 type ReadWorkspaceMembersPageRequest struct {
 	WorkspaceID   uuid.UUID
 	AfterMemberID *uuid.UUID
 	// TODO: Should this be unsigned?
 	Limit int
 	By    uuid.UUID
+}
+
+type RemoveWorkspaceMemberRequest struct {
+	WorkspaceID uuid.UUID
+	// TODO: Rename to `ToRemoveMemberID`
+	MemberID uuid.UUID
+	By       uuid.UUID
 }

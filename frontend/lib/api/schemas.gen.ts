@@ -6,22 +6,9 @@ export const zCreateWorkspaceRequest = z.object({
     name: z.string().min(1)
 });
 
-export const zWorkspaceMemberSummary = z.object({
-    user_id: z.uuid(),
-    role: z.enum(['owner', 'member'])
-});
-
-export const zWorkspace = z.object({
-    id: z.uuid(),
-    name: z.string(),
-    members: z.array(zWorkspaceMemberSummary),
-    created_at: z.iso.datetime({ offset: true })
-});
-
 export const zWorkspaceMember = z.object({
     workspace_id: z.uuid(),
-    user_id: z.uuid(),
-    role: z.enum(['owner', 'member'])
+    user_id: z.uuid()
 });
 
 export const zWorkspaceMemberProfile = z.object({
@@ -30,6 +17,13 @@ export const zWorkspaceMemberProfile = z.object({
     display_name: z.string(),
     role: z.string(),
     joined_at: z.iso.datetime({ offset: true })
+});
+
+export const zWorkspace = z.object({
+    id: z.uuid(),
+    name: z.string(),
+    members_page: z.array(zWorkspaceMemberProfile),
+    created_at: z.iso.datetime({ offset: true })
 });
 
 export const zWorkspaceMembersPage = z.object({

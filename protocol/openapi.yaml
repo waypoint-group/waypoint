@@ -348,7 +348,7 @@ components:
       required:
         - id
         - name
-        - members
+        - members_page
         - created_at
       properties:
         id:
@@ -356,33 +356,18 @@ components:
           format: uuid
         name:
           type: string
-        members:
+        members_page:
           type: array
           items:
-            $ref: "#/components/schemas/WorkspaceMemberSummary"
+            $ref: "#/components/schemas/WorkspaceMemberProfile"
         created_at:
           type: string
           format: date-time
-    WorkspaceMemberSummary:
-      type: object
-      required:
-        - user_id
-        - role
-      properties:
-        user_id:
-          type: string
-          format: uuid
-        role:
-          type: string
-          enum:
-            - owner
-            - member
     WorkspaceMember:
       type: object
       required:
         - workspace_id
         - user_id
-        - role
       properties:
         workspace_id:
           type: string
@@ -390,11 +375,6 @@ components:
         user_id:
           type: string
           format: uuid
-        role:
-          type: string
-          enum:
-            - owner
-            - member
     WorkspaceMemberProfile:
       type: object
       required:

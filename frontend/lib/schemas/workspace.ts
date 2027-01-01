@@ -7,12 +7,8 @@ export const workspacePreviewSchema = zWorkspace.pick({ id: true, name: true })
 export type WorkspacePreviewType = z.infer<typeof workspacePreviewSchema>
 
 export const workspaceSchema = zWorkspace.transform(
-  ({ created_at, members, ...rest }) => ({
+  ({ created_at, ...rest }) => ({
     ...rest,
-    members: members.map(({ user_id, ...member }) => ({
-      ...member,
-      userId: user_id,
-    })),
     createdAt: created_at,
   })
 )
