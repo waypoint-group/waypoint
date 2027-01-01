@@ -212,6 +212,51 @@ paths:
           schema:
             type: string
             format: uuid
+  /workspaces/{workspace_id}/users:
+    get:
+      operationId: getWorkspaceMembersPage
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceMembersPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: workspace_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: after
+          in: query
+          required: false
+          x-oapi-codegen-extra-tags:
+            form: "after,parser=encoding.TextUnmarshaler"
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
   /workspaces/{workspace_id}/users/{user_id}:
     post:
       operationId: addWorkspaceMember
@@ -350,6 +395,40 @@ components:
           enum:
             - owner
             - member
+    WorkspaceMemberProfile:
+      type: object
+      required:
+        - user_id
+        - user_name
+        - display_name
+        - role
+        - joined_at
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        user_name:
+          type: string
+        display_name:
+          type: string
+        role:
+          type: string
+        joined_at:
+          type: string
+          format: date-time
+    WorkspaceMembersPage:
+      type: object
+      required:
+        - workspace_id
+        - members_page
+      properties:
+        workspace_id:
+          type: string
+          format: uuid
+        members_page:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkspaceMemberProfile"
     CreateUserRequest:
       type: object
       required:

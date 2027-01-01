@@ -70,6 +70,15 @@ type WorkspaceMember struct {
 // WorkspaceMemberRole defines model for WorkspaceMember.Role.
 type WorkspaceMemberRole string
 
+// WorkspaceMemberProfile defines model for WorkspaceMemberProfile.
+type WorkspaceMemberProfile struct {
+	DisplayName string    `binding:"required" json:"display_name"`
+	JoinedAt    time.Time `binding:"required" json:"joined_at"`
+	Role        string    `binding:"required" json:"role"`
+	UserID      uuid.UUID `binding:"required" json:"user_id"`
+	UserName    string    `binding:"required" json:"user_name"`
+}
+
 // WorkspaceMemberSummary defines model for WorkspaceMemberSummary.
 type WorkspaceMemberSummary struct {
 	Role   WorkspaceMemberSummaryRole `binding:"required" json:"role"`
@@ -79,10 +88,22 @@ type WorkspaceMemberSummary struct {
 // WorkspaceMemberSummaryRole defines model for WorkspaceMemberSummary.Role.
 type WorkspaceMemberSummaryRole string
 
+// WorkspaceMembersPage defines model for WorkspaceMembersPage.
+type WorkspaceMembersPage struct {
+	MembersPage []WorkspaceMemberProfile `binding:"required" json:"members_page"`
+	WorkspaceID uuid.UUID                `binding:"required" json:"workspace_id"`
+}
+
 // WorkspaceMembership defines model for WorkspaceMembership.
 type WorkspaceMembership struct {
 	WorkspaceID   string `binding:"required" json:"workspace_id"`
 	WorkspaceName string `binding:"required" json:"workspace_name"`
+}
+
+// GetWorkspaceMembersPageParams defines parameters for GetWorkspaceMembersPage.
+type GetWorkspaceMembersPageParams struct {
+	After *uuid.UUID `form:"after,parser=encoding.TextUnmarshaler" json:"after,omitempty"`
+	Limit *int       `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.

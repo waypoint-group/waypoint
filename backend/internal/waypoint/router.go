@@ -61,6 +61,7 @@ func newRouter(database *db.Database, services *Services, cfg *Config) *gin.Engi
 		"/workspaces/:workspace_id/users/:user_id",
 		workspaces.AddWorkspaceMember,
 	)
+	actor.GET("/workspaces/:workspace_id/users", workspaces.GetWorkspaceMembersPage)
 	actor.DELETE(
 		"/workspaces/:workspace_id/users/:user_id",
 		workspaces.RemoveWorkspaceMember,

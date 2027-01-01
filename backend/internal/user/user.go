@@ -64,6 +64,7 @@ func ParseEmail(s string) (Email, error) {
 
 func (v Email) String() string { return v.value.String() }
 
+// TODO: Rename to UserName.
 type Username struct{ value text.Text }
 
 func ParseUsername(s string) (Username, error) {

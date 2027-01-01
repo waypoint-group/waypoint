@@ -29,6 +29,7 @@ type Querier interface {
 	DeleteUser(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteWorkspaceIfPermitted(ctx context.Context, arg DeleteWorkspaceIfPermittedParams) (int64, error)
 	DeleteWorkspacesOwnedByUser(ctx context.Context, userID uuid.UUID) error
+	IsWorkspaceMember(ctx context.Context, arg IsWorkspaceMemberParams) (bool, error)
 	ListChannelMessages(ctx context.Context, arg ListChannelMessagesParams) ([]ChannelMessage, error)
 	ListChannelThreadReplies(ctx context.Context, threadRootID *uuid.UUID) ([]ChannelMessage, error)
 	ListDirectMessagesBetween(ctx context.Context, arg ListDirectMessagesBetweenParams) ([]DirectMessage, error)
@@ -42,6 +43,7 @@ type Querier interface {
 	LockUserRow(ctx context.Context, id uuid.UUID) (User, error)
 	ReadUserWorkspaces(ctx context.Context, userID uuid.UUID) ([]ReadUserWorkspacesRow, error)
 	ReadWorkspaceIfPermitted(ctx context.Context, arg ReadWorkspaceIfPermittedParams) (Workspace, error)
+	ReadWorkspaceMembersPageIfPermitted(ctx context.Context, arg ReadWorkspaceMembersPageIfPermittedParams) ([]ReadWorkspaceMembersPageIfPermittedRow, error)
 	RemoveWorkspaceMemberIfPermitted(ctx context.Context, arg RemoveWorkspaceMemberIfPermittedParams) (RemoveWorkspaceMemberIfPermittedRow, error)
 	SelectChannel(ctx context.Context, id uuid.UUID) (Channel, error)
 	SelectChannelMessage(ctx context.Context, id uuid.UUID) (ChannelMessage, error)

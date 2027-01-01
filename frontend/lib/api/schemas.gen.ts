@@ -24,6 +24,19 @@ export const zWorkspaceMember = z.object({
     role: z.enum(['owner', 'member'])
 });
 
+export const zWorkspaceMemberProfile = z.object({
+    user_id: z.uuid(),
+    user_name: z.string(),
+    display_name: z.string(),
+    role: z.string(),
+    joined_at: z.iso.datetime({ offset: true })
+});
+
+export const zWorkspaceMembersPage = z.object({
+    workspace_id: z.uuid(),
+    members_page: z.array(zWorkspaceMemberProfile)
+});
+
 export const zCreateUserRequest = z.object({
     user_name: z.string(),
     display_name: z.string()

@@ -134,6 +134,83 @@ func (s *Service) ReadWorkspace(
 	return ws, nil
 }
 
+// ReadWorkspaceMembersPage returns a paginated list of members for a given
+// workspace.
+func (s *Service) ReadWorkspaceMembersPage(
+	ctx context.Context,
+	request ReadWorkspaceMembersPageRequest,
+) (_ WorkspaceMembersPage, pageErr error) {
+	tx, err := s.database.BeginTxWithOpts(
+		ctx,
+		pgx.TxOptions{
+			// Authorization and pagination must see the same memberships.
+			IsoLevel:   pgx.RepeatableRead,
+			AccessMode: pgx.ReadOnly,
+		},
+	)
+	if err != nil {
+		return WorkspaceMembersPage{}, fmt.Errorf("begin transaction: %w", err)
+	}
+	defer func() {
+		if err := tx.RollbackUnlessClosed(ctx); err != nil {
+			pageErr = errors.Join(
+				pageErr,
+				fmt.Errorf("rollback transaction: %w", err),
+			)
+		}
+	}()
+
+	membersPage, err := readWorkspaceMembersPage(ctx, tx, request)
+	if err != nil {
+		return WorkspaceMembersPage{}, err
+	}
+
+	return WorkspaceMembersPage{
+		WorkspaceID: request.WorkspaceID,
+		Members:     membersPage,
+	}, nil
+}
+
+func readWorkspaceMembersPage(
+	ctx context.Context,
+	q sqlc.Querier,
+	request ReadWorkspaceMembersPageRequest,
+) ([]WorkspaceMemberProfile, error) {
+	memberRows, err := q.ReadWorkspaceMembersPageIfPermitted(
+		ctx,
+		sqlc.ReadWorkspaceMembersPageIfPermittedParams{
+			WorkspaceID: request.WorkspaceID,
+			ActorID:     request.By,
+			AfterUserID: request.AfterMemberID,
+			Limit:       int32(request.Limit),
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("read workspace members page: %w", err)
+	}
+
+	if len(memberRows) == 0 {
+		authorized, err := q.IsWorkspaceMember(ctx, sqlc.IsWorkspaceMemberParams{
+			WorkspaceID: request.WorkspaceID,
+			ActorID:     request.By,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("check workspace membership: %w", err)
+		}
+		if !authorized {
+			return nil, ErrWorkspaceNotFound
+		}
+	}
+
+	members := make([]WorkspaceMemberProfile, 0, len(memberRows))
+	for _, row := range memberRows {
+		members = append(members, NewWorkspaceMemberProfileFromDB(
+			row.UserID, row.UserName, row.DisplayName, row.Role, row.JoinedAt.Time,
+		))
+	}
+	return members, nil
+}
+
 // AddWorkspaceMember allows the owner to add a registered user as a member.
 func (s *Service) AddWorkspaceMember(
 	ctx context.Context,

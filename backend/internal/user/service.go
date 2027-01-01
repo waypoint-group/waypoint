@@ -224,6 +224,7 @@ func (s *Service) ReadUserProfile(
 
 // Decode stored text without reapplying registration normalization.
 func userFromRow(row sqlc.User) (*User, error) {
+	// TODO: Use ParseUsername and ParseDisplayName here to match workspace member validation.
 	email, err := text.Parse(row.Email)
 	if err != nil {
 		return nil, fmt.Errorf("decode user email: %w", err)

@@ -68,6 +68,27 @@ func (q *Queries) DeleteWorkspacesOwnedByUser(ctx context.Context, userID uuid.U
 	return err
 }
 
+const isWorkspaceMember = `-- name: IsWorkspaceMember :one
+SELECT EXISTS (
+    SELECT 1
+    FROM workspace_members AS wm
+    WHERE wm.workspace_id = $1
+        AND wm.user_id = $2
+)
+`
+
+type IsWorkspaceMemberParams struct {
+	WorkspaceID uuid.UUID
+	ActorID     uuid.UUID
+}
+
+func (q *Queries) IsWorkspaceMember(ctx context.Context, arg IsWorkspaceMemberParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isWorkspaceMember, arg.WorkspaceID, arg.ActorID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listWorkspaceMembers = `-- name: ListWorkspaceMembers :many
 SELECT workspace_id, user_id, role, joined_at FROM workspace_members WHERE workspace_id = $1 ORDER BY user_id
 `
