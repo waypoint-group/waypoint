@@ -11,20 +11,19 @@ import (
 	"uuid"
 )
 
-const addWorkspaceMember = `-- name: AddWorkspaceMember :one
+const addWorkspaceOwner = `-- name: AddWorkspaceOwner :one
 INSERT INTO workspace_members (workspace_id, user_id, role)
-VALUES ($1, $2, $3)
+VALUES ($1, $2, 'owner')
 RETURNING workspace_id, user_id, role, joined_at
 `
 
-type AddWorkspaceMemberParams struct {
+type AddWorkspaceOwnerParams struct {
 	WorkspaceID uuid.UUID
 	UserID      uuid.UUID
-	Role        string
 }
 
-func (q *Queries) AddWorkspaceMember(ctx context.Context, arg AddWorkspaceMemberParams) (WorkspaceMember, error) {
-	row := q.db.QueryRow(ctx, addWorkspaceMember, arg.WorkspaceID, arg.UserID, arg.Role)
+func (q *Queries) AddWorkspaceOwner(ctx context.Context, arg AddWorkspaceOwnerParams) (WorkspaceMember, error) {
+	row := q.db.QueryRow(ctx, addWorkspaceOwner, arg.WorkspaceID, arg.UserID)
 	var i WorkspaceMember
 	err := row.Scan(
 		&i.WorkspaceID,
@@ -53,61 +52,20 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 	return i, err
 }
 
-const deleteWorkspace = `-- name: DeleteWorkspace :execrows
-DELETE FROM workspaces
-WHERE id = $1
-`
-
-func (q *Queries) DeleteWorkspace(ctx context.Context, id uuid.UUID) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteWorkspace, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const deleteWorkspacesOwnedByUser = `-- name: DeleteWorkspacesOwnedByUser :exec
 DELETE FROM workspaces AS w
-USING workspace_members AS m
-WHERE m.workspace_id = w.id
-  AND m.user_id = $1
-  AND m.role = 'owner'
+WHERE EXISTS (
+    SELECT 1
+    FROM workspace_members AS wm
+    WHERE wm.workspace_id = w.id
+        AND wm.user_id = $1
+        AND wm.role = 'owner'
+)
 `
 
-// DeleteWorkspacesOwnedByUser removes all workspaces where the user is the owner.
-// Lock the user row first to exclude concurrent ownership creation during user deletion.
 func (q *Queries) DeleteWorkspacesOwnedByUser(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteWorkspacesOwnedByUser, userID)
 	return err
-}
-
-const listUserWorkspaces = `-- name: ListUserWorkspaces :many
-SELECT workspaces.id, workspaces.name, workspaces.created_at
-FROM workspaces
-JOIN workspace_members
-    ON workspace_members.workspace_id = workspaces.id
-WHERE workspace_members.user_id = $1
-ORDER BY workspaces.id
-`
-
-func (q *Queries) ListUserWorkspaces(ctx context.Context, userID uuid.UUID) ([]Workspace, error) {
-	rows, err := q.db.Query(ctx, listUserWorkspaces, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Workspace
-	for rows.Next() {
-		var i Workspace
-		if err := rows.Scan(&i.ID, &i.Name, &i.CreatedAt); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const listWorkspaceMembers = `-- name: ListWorkspaceMembers :many
@@ -139,69 +97,35 @@ func (q *Queries) ListWorkspaceMembers(ctx context.Context, workspaceID uuid.UUI
 	return items, nil
 }
 
-const lockWorkspaceRow = `-- name: LockWorkspaceRow :one
-SELECT id, name, created_at FROM workspaces WHERE id = $1 FOR UPDATE
+const readUserWorkspaces = `-- name: ReadUserWorkspaces :many
+SELECT w.id, w.name
+FROM workspaces AS w
+JOIN workspace_members AS wm ON wm.workspace_id = w.id
+WHERE wm.user_id = $1
+ORDER BY w.id
 `
 
-// Serialize workspace operations through their shared parent row.
-// The lock lasts until the surrounding transaction commits or rolls back.
-func (q *Queries) LockWorkspaceRow(ctx context.Context, id uuid.UUID) (Workspace, error) {
-	row := q.db.QueryRow(ctx, lockWorkspaceRow, id)
-	var i Workspace
-	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
-	return i, err
+type ReadUserWorkspacesRow struct {
+	ID   uuid.UUID
+	Name string
 }
 
-const removeWorkspaceMember = `-- name: RemoveWorkspaceMember :execrows
-DELETE FROM workspace_members
-WHERE workspace_id = $1 AND user_id = $2
-`
-
-type RemoveWorkspaceMemberParams struct {
-	WorkspaceID uuid.UUID
-	UserID      uuid.UUID
-}
-
-func (q *Queries) RemoveWorkspaceMember(ctx context.Context, arg RemoveWorkspaceMemberParams) (int64, error) {
-	result, err := q.db.Exec(ctx, removeWorkspaceMember, arg.WorkspaceID, arg.UserID)
+func (q *Queries) ReadUserWorkspaces(ctx context.Context, userID uuid.UUID) ([]ReadUserWorkspacesRow, error) {
+	rows, err := q.db.Query(ctx, readUserWorkspaces, userID)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
-}
-
-const selectWorkspace = `-- name: SelectWorkspace :one
-SELECT id, name, created_at
-FROM workspaces
-WHERE id = $1
-`
-
-func (q *Queries) SelectWorkspace(ctx context.Context, id uuid.UUID) (Workspace, error) {
-	row := q.db.QueryRow(ctx, selectWorkspace, id)
-	var i Workspace
-	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
-	return i, err
-}
-
-const selectWorkspaceMember = `-- name: SelectWorkspaceMember :one
-SELECT workspace_id, user_id, role, joined_at
-FROM workspace_members
-WHERE workspace_id = $1 AND user_id = $2
-`
-
-type SelectWorkspaceMemberParams struct {
-	WorkspaceID uuid.UUID
-	UserID      uuid.UUID
-}
-
-func (q *Queries) SelectWorkspaceMember(ctx context.Context, arg SelectWorkspaceMemberParams) (WorkspaceMember, error) {
-	row := q.db.QueryRow(ctx, selectWorkspaceMember, arg.WorkspaceID, arg.UserID)
-	var i WorkspaceMember
-	err := row.Scan(
-		&i.WorkspaceID,
-		&i.UserID,
-		&i.Role,
-		&i.JoinedAt,
-	)
-	return i, err
+	defer rows.Close()
+	var items []ReadUserWorkspacesRow
+	for rows.Next() {
+		var i ReadUserWorkspacesRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

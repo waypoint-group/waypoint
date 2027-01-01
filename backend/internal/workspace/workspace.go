@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 	"uuid"
 
+	"github.com/waypoint-group/waypoint/backend/internal/db/sqlc"
 	"github.com/waypoint-group/waypoint/backend/internal/text"
 )
 
@@ -66,4 +67,27 @@ type Workspace struct {
 	Name      WorkspaceName
 	Members   []WorkspaceMemberSummary
 	CreatedAt time.Time
+}
+
+// NewWorkspaceFromDB combines workspace details and an ordered membership list.
+func NewWorkspaceFromDB(row sqlc.Workspace, members []sqlc.WorkspaceMember) (*Workspace, error) {
+	Name, err := ParseWorkspaceName(row.Name)
+	if err != nil {
+		panic(err)
+	}
+
+	Members := make([]WorkspaceMemberSummary, 0, len(members))
+	for _, member := range members {
+		Members = append(Members, WorkspaceMemberSummary{
+			UserID: member.UserID,
+			Role:   WorkspaceRole(member.Role),
+		})
+	}
+
+	return &Workspace{
+		ID:        row.ID,
+		Name:      Name,
+		CreatedAt: row.CreatedAt.Time,
+		Members:   Members,
+	}, nil
 }

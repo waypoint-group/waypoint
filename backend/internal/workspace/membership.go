@@ -1,6 +1,10 @@
 package workspace
 
-import "uuid"
+import (
+	"uuid"
+
+	"github.com/waypoint-group/waypoint/backend/internal/db/sqlc"
+)
 
 // WorkspaceRole determines a member’s permissions within a workspace.
 //
@@ -18,6 +22,15 @@ type WorkspaceMember struct {
 	WorkspaceID uuid.UUID
 	UserID      uuid.UUID
 	Role        WorkspaceRole
+}
+
+// NewMemberFromDB converts a database membership into its public representation.
+func NewMemberFromDB(row sqlc.WorkspaceMember) WorkspaceMember {
+	return WorkspaceMember{
+		WorkspaceID: row.WorkspaceID,
+		UserID:      row.UserID,
+		Role:        WorkspaceRole(row.Role),
+	}
 }
 
 type WorkspaceMemberSummary struct {

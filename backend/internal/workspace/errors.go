@@ -14,9 +14,6 @@ var (
 	)
 	ErrOwnerRemoval = domainerr.New(http.StatusConflict, "cannot remove workspace owner")
 
-	ErrForbidden = domainerr.New(http.StatusForbidden, "insufficient workspace permissions")
-
-	ErrWorkspaceNotFound       = domainerr.New(http.StatusNotFound, "workspace not found")
-	ErrWorkspaceMemberNotFound = domainerr.New(http.StatusNotFound, "workspace member not found")
-	ErrUserNotFound            = domainerr.New(http.StatusNotFound, "user not found")
+	ErrWorkspaceNotFound = domainerr.New(http.StatusNotFound, "workspace not found")
+	ErrUserNotFound      = domainerr.New(http.StatusNotFound, "user not found")
 )

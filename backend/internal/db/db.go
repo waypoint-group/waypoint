@@ -7,6 +7,7 @@ import (
 
 	"github.com/waypoint-group/waypoint/backend/internal/db/sqlc"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -34,10 +35,16 @@ func New(ctx context.Context, databaseURL string) (*Database, error) {
 	}, nil
 }
 
-// BeginTx starts a transaction whose queries share one connection.
+// BeginTx starts a transaction with default options.
 // The caller must commit or roll back the transaction.
 func (db *Database) BeginTx(ctx context.Context) (*Transaction, error) {
-	tx, err := db.pool.Begin(ctx)
+	return db.BeginTxWithOpts(ctx, pgx.TxOptions{})
+}
+
+// BeginTxWithOpts starts a transaction with the supplied options.
+// The caller must commit or roll back the transaction.
+func (db *Database) BeginTxWithOpts(ctx context.Context, opts pgx.TxOptions) (*Transaction, error) {
+	tx, err := db.pool.BeginTx(ctx, opts)
 	if err != nil {
 		return nil, fmt.Errorf("begin transaction: %w", err)
 	}

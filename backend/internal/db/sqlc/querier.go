@@ -12,7 +12,11 @@ import (
 
 type Querier interface {
 	AddChannelMember(ctx context.Context, arg AddChannelMemberParams) error
-	AddWorkspaceMember(ctx context.Context, arg AddWorkspaceMemberParams) (WorkspaceMember, error)
+	// TODO: When adding role changes or ownership transfers, consider FOR SHARE
+	// on the actor's membership in the authorization checks below to prevent
+	// revocation before commit. Review lock ordering with cascading deletes.
+	AddWorkspaceMemberIfPermitted(ctx context.Context, arg AddWorkspaceMemberIfPermittedParams) (WorkspaceMember, error)
+	AddWorkspaceOwner(ctx context.Context, arg AddWorkspaceOwnerParams) (WorkspaceMember, error)
 	CreateChannel(ctx context.Context, arg CreateChannelParams) (Channel, error)
 	CreateChannelMessage(ctx context.Context, arg CreateChannelMessageParams) (ChannelMessage, error)
 	CreateDirectMessage(ctx context.Context, arg CreateDirectMessageParams) (DirectMessage, error)
@@ -23,15 +27,12 @@ type Querier interface {
 	DeleteChannelMessage(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteDirectMessage(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteUser(ctx context.Context, id uuid.UUID) (int64, error)
-	DeleteWorkspace(ctx context.Context, id uuid.UUID) (int64, error)
-	// DeleteWorkspacesOwnedByUser removes all workspaces where the user is the owner.
-	// Lock the user row first to exclude concurrent ownership creation during user deletion.
+	DeleteWorkspaceIfPermitted(ctx context.Context, arg DeleteWorkspaceIfPermittedParams) (int64, error)
 	DeleteWorkspacesOwnedByUser(ctx context.Context, userID uuid.UUID) error
 	ListChannelMessages(ctx context.Context, arg ListChannelMessagesParams) ([]ChannelMessage, error)
 	ListChannelThreadReplies(ctx context.Context, threadRootID *uuid.UUID) ([]ChannelMessage, error)
 	ListDirectMessagesBetween(ctx context.Context, arg ListDirectMessagesBetweenParams) ([]DirectMessage, error)
 	ListUserIdentities(ctx context.Context) ([]UserIdentity, error)
-	ListUserWorkspaces(ctx context.Context, userID uuid.UUID) ([]Workspace, error)
 	ListUsers(ctx context.Context) ([]User, error)
 	ListWorkspaceChannels(ctx context.Context, workspaceID uuid.UUID) ([]Channel, error)
 	ListWorkspaceMembers(ctx context.Context, workspaceID uuid.UUID) ([]WorkspaceMember, error)
@@ -39,11 +40,9 @@ type Querier interface {
 	// The lock lasts until the surrounding transaction commits or rolls back.
 	//
 	LockUserRow(ctx context.Context, id uuid.UUID) (User, error)
-	// Serialize workspace operations through their shared parent row.
-	// The lock lasts until the surrounding transaction commits or rolls back.
-	//
-	LockWorkspaceRow(ctx context.Context, id uuid.UUID) (Workspace, error)
-	RemoveWorkspaceMember(ctx context.Context, arg RemoveWorkspaceMemberParams) (int64, error)
+	ReadUserWorkspaces(ctx context.Context, userID uuid.UUID) ([]ReadUserWorkspacesRow, error)
+	ReadWorkspaceIfPermitted(ctx context.Context, arg ReadWorkspaceIfPermittedParams) (Workspace, error)
+	RemoveWorkspaceMemberIfPermitted(ctx context.Context, arg RemoveWorkspaceMemberIfPermittedParams) (RemoveWorkspaceMemberIfPermittedRow, error)
 	SelectChannel(ctx context.Context, id uuid.UUID) (Channel, error)
 	SelectChannelMessage(ctx context.Context, id uuid.UUID) (ChannelMessage, error)
 	SelectDirectMessage(ctx context.Context, id uuid.UUID) (DirectMessage, error)
@@ -51,8 +50,6 @@ type Querier interface {
 	SelectUserByIdentity(ctx context.Context, arg SelectUserByIdentityParams) (User, error)
 	SelectUserIdentity(ctx context.Context, id uuid.UUID) (UserIdentity, error)
 	SelectUserIdentityByUserID(ctx context.Context, userID uuid.UUID) (UserIdentity, error)
-	SelectWorkspace(ctx context.Context, id uuid.UUID) (Workspace, error)
-	SelectWorkspaceMember(ctx context.Context, arg SelectWorkspaceMemberParams) (WorkspaceMember, error)
 	UpdateChannelMessageBody(ctx context.Context, arg UpdateChannelMessageBodyParams) (ChannelMessage, error)
 	UpdateDirectMessageBody(ctx context.Context, arg UpdateDirectMessageBodyParams) (DirectMessage, error)
 }

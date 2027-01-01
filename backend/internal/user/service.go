@@ -206,7 +206,7 @@ func (s *Service) ReadUserProfile(
 		return nil, err
 	}
 
-	rows, err := s.database.ListUserWorkspaces(ctx, user.ID)
+	rows, err := s.database.ReadUserWorkspaces(ctx, user.ID)
 	if err != nil {
 		return nil, fmt.Errorf("list user workspaces: %w", err)
 	}
