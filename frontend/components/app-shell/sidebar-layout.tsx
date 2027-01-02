@@ -14,9 +14,11 @@ const DEFAULT_SIDEBAR_WIDTH = 260
 
 export const SidebarLayout = ({
   sidebar,
+  panel,
   children,
 }: {
   sidebar: React.ReactNode
+  panel?: React.ReactNode
   children: React.ReactNode
 }) => {
   const [sidebarWidth, setSidebarWidth] = usePreference("sidebarWidth")
@@ -49,7 +51,13 @@ export const SidebarLayout = ({
 
       <ResizableHandle />
 
-      <ResizablePanel>{children}</ResizablePanel>
+      <ResizablePanel>
+        <div className="flex h-full">
+          <div className="min-w-0 flex-1">{children}</div>
+
+          {panel}
+        </div>
+      </ResizablePanel>
     </ResizablePanelGroup>
   )
 }
